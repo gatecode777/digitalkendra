@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/router';
 import Modal from '../components/Modal';
+import WhatsAppButton from '../components/WhatsAppButton';
 import { NoticeAlert, FraudAlert } from '../components/Alerts';
 import { site, categories as defaultCategories } from '../config/site';
 import { connectDB } from '../lib/mongodb';
@@ -62,11 +63,10 @@ export default function Home({ categories }) {
       </main>
 
       <footer>
-        <div>📞 Helpline: <strong>{site.phone}</strong></div>
-        <div>✉️ <a href={`mailto:${site.email}`}>{site.email}</a></div>
+        <div>Copyright © {site.name}</div>
       </footer>
 
-      <a className="whatsapp" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp">💬</a>
+      <WhatsAppButton />
 
       {selected && (
         <Modal wide onClose={() => setSelected(null)}>

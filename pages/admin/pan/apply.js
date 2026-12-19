@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import PanPage from '../../../components/PanPage';
-import { useAccount } from '../../../components/AdminLayout';
 import { panModes, panTypes } from '../../../lib/panOptions';
 import { indianMobileProps } from '../../../lib/validation';
 
 const empty = { mobile: '', mode: '', type: '' };
 
 function PanForm() {
-  const account = useAccount();
-  const start = { ...empty, mobile: account.admin ? '' : account.phone };
-  const [form, setForm] = useState(start);
+  const [form, setForm] = useState(empty);
   const [result, setResult] = useState(null);
   const [saving, setSaving] = useState(false);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
@@ -22,7 +19,7 @@ function PanForm() {
       const res = await fetch('/api/pan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error);
-      setForm(start);
+      setForm(empty);
       setResult({ ok: true, text: `Application saved. Order ID: ${body.orderId}` });
     } catch (err) {
       setResult({ ok: false, text: err.message || 'Could not save the application.' });
@@ -41,7 +38,7 @@ function PanForm() {
   );
 
   return (
-      <form className="a-pan-card" onSubmit={submit}>
+      <form className="a-pan-card" autoComplete="off" onSubmit={submit}>
         <h2 className="a-pan-title">Apply for PAN Card</h2>
         <div className="a-field">
           <label htmlFor="mobile">Mobile Number <span className="a-req">*</span></label>

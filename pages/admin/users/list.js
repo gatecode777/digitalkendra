@@ -23,7 +23,9 @@ export default function UserList() {
   }, []);
 
   async function toggle(user) {
+    // 'inactive' is a blocked user: they cannot log in, and an open session stops working.
     const nextStatus = user.status === 'active' ? 'inactive' : 'active';
+    if (nextStatus === 'inactive' && !window.confirm(`Block user ${user.uid}? They will not be able to use the user panel until you unblock them.`)) return;
     const res = await fetch(`/api/users/${user._id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -89,8 +91,8 @@ export default function UserList() {
                     <td>{u.email}</td>
                     <td><span className="pill info">₹{u.walletBalance}</span></td>
                     <td><span className={`pill ${u.role === 'operator' ? 'info' : 'violet'}`}>{roleLabel[u.role] || u.role}</span></td>
-                    <td><span className={`pill ${u.status === 'active' ? 'ok' : 'bad'}`}>{u.status === 'active' ? 'Active' : 'Inactive'}</span></td>
-                    <td className="no-print"><button type="button" className={`btn xs ${u.status === 'active' ? 'red' : 'green'}`} onClick={() => toggle(u)}>{u.status === 'active' ? 'Deactivate' : 'Activate'}</button></td>
+                    <td><span className={`pill ${u.status === 'active' ? 'ok' : 'bad'}`}>{u.status === 'active' ? 'Active' : 'Blocked'}</span></td>
+                    <td className="no-print"><button type="button" className={`btn xs ${u.status === 'active' ? 'red' : 'green'}`} onClick={() => toggle(u)}>{u.status === 'active' ? 'Block' : 'Unblock'}</button></td>
                     <td className="no-print" style={{ display: 'flex', gap: 8 }}>
                       <button type="button" className="btn xs blue" onClick={() => router.push(`/admin/users/letter?id=${u._id}`)}><Icon name="fileCheck" size={13} /> Approval Letter</button>
                       <button type="button" className="icon-btn-plain" onClick={() => router.push(`/admin/users/add?id=${u._id}`)} aria-label="Edit"><Icon name="edit" size={15} /></button>

@@ -68,7 +68,7 @@ export default function Login() {
           <h1>Login</h1>
           <input name="username" placeholder="Username/Email/Phone" autoComplete="off" required {...manual} />
           <PasswordInput name="password" placeholder="Password" autoComplete="new-password" required {...manual} />
-          <button type="button" className="forgot" onClick={() => setMessage('To reset your password, call the helpline.')}>Forgot password?</button>
+          <button type="button" className="forgot" onClick={() => setMessage('To reset your password, message us on WhatsApp from the home page.')}>Forgot password?</button>
           <button type="submit" className="btn block">Login</button>
           {!register && message && <p className="msg" role="status">{message}</p>}
         </form>

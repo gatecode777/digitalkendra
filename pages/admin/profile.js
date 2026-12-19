@@ -26,7 +26,7 @@ function Details() {
     ['Email', profile.email],
     ['Mobile Number', profile.phone],
     ['Wallet Balance', profile.walletBalance === undefined ? '' : `₹${profile.walletBalance}`],
-    ['Status', profile.status === 'active' ? 'Active' : 'Inactive'],
+    ['Status', profile.status === 'active' ? 'Active' : 'Blocked'],
     ['Created By', profile.createdBy],
     ['Joined On', profile.createdAt && new Date(profile.createdAt).toLocaleDateString('en-IN')]
   ].filter(([, value]) => value);

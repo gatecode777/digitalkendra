@@ -4,6 +4,7 @@ import { connectDB } from '../../../lib/mongodb';
 import { notify } from '../../../lib/notify';
 import { findService } from '../../../lib/requestServices';
 import { cleanValues } from '../../../lib/requestValues';
+import Recharge from '../../../models/Recharge';
 import Attachment from '../../../models/Attachment';
 import ServiceRequest from '../../../models/ServiceRequest';
 
@@ -37,8 +38,10 @@ export default async function handler(req, res) {
   if (error) return res.status(400).json({ error });
 
   const orderId = `${Date.now()}${Math.floor(10 + Math.random() * 90)}`;
-  const price = await chargeFor(service);
+  const price = info.pay ? Number(values.amount) : await chargeFor(service);
   const row = await ServiceRequest.create({ orderId, service, group: info.group, values, price, user: account.id, addedBy: account.uid });
+  // The payment shows in Recharge History, where the admin confirms it. Same Order ID as the request.
+  if (info.pay) await Recharge.create({ user: account.id, orderId, purpose: 'service', amount: price });
   await notify(`${service} request saved. Order ID ${orderId}.`);
   return res.status(201).json({ orderId, id: row._id });
 }

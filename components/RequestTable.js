@@ -90,8 +90,7 @@ export default function RequestTable({ service, group, status }) {
               {account.admin && <td>{r.addedBy}</td>}
               <td>
                 <button type="button" className="btn xs blue" onClick={() => setOpen(r)}>View</button>
-                {!account.admin && <>{' '}<RowActions onEdit={() => setEditing(r)} onDelete={() => remove(r)} /></>}
-                {account.admin && <>{' '}<button type="button" className="btn xs red" onClick={() => remove(r)}>Delete</button></>}
+                {' '}<RowActions onEdit={() => setEditing(r)} onDelete={() => remove(r)} />
                 {account.admin && r.status === 'pending' && (
                   <>
                     {' '}<button type="button" className="btn xs green" onClick={() => mark(r, 'success')}>Success</button>
@@ -106,7 +105,7 @@ export default function RequestTable({ service, group, status }) {
       {editing && (
         <EditModal
           title={`Edit ${editing.service}`}
-          fields={fieldsFor(editing.service, findService(editing.service)?.kind).filter((f) => f.type !== 'file' || keepsFiles(editing.group))}
+          fields={fieldsFor(editing.service, findService(editing.service)?.kind).filter((f) => (f.type !== 'file' || keepsFiles(editing.group)) && !(f.key === 'amount' && findService(editing.service)?.pay))}
           values={editing.values}
           onSave={save}
           onClose={() => setEditing(null)}

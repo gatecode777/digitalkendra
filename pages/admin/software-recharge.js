@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import AdminLayout, { useAccount } from '../../components/AdminLayout';
-import { site } from '../../config/site';
 import { startPayment } from '../../lib/startPayment';
 
 function Who() {
@@ -10,7 +9,7 @@ function Who() {
   return (
     <div className="a-recharge-who">
       <div><b>Username:</b> {account.name}</div>
-      <div><b>Phone Number:</b> {account.phone || site.phone}</div>
+      <div><b>Phone Number:</b> {account.phone || '-'}</div>
     </div>
   );
 }

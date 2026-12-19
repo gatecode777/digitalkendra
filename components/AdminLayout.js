@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Icon from './Icon';
 import NotificationBell from './NotificationBell';
+import WhatsAppButton from './WhatsAppButton';
 import { site } from '../config/site';
 import { nav, userNav, userMayOpen } from '../lib/adminNav';
 
@@ -122,7 +123,6 @@ export default function AdminLayout({ children, active }) {
         <main className="a-main">
           <header className="a-top">
             <button type="button" className="a-menu-btn" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer} aria-controls="side-menu"><Icon name="menu" size={24} /></button>
-            <a className="a-helpline" href={`tel:+91${site.phone}`}><Icon name="phone" size={14} /> <span>Helpline: {site.phone}</span></a>
             <input className="a-search" placeholder="Search for..." onChange={() => {}} />
             <div className="a-top-right">
               {!account.admin && <button type="button" className="btn ghost" onClick={() => router.push('/admin/change-password')} aria-label="Password Change"><Icon name="key" size={15} /> <span className="a-wide">Password Change</span></button>}
@@ -137,6 +137,8 @@ export default function AdminLayout({ children, active }) {
 
           {children}
         </main>
+
+        <WhatsAppButton />
       </div>
     </AccountContext.Provider>
   );

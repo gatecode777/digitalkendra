@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 import AdminLayout, { useAccount } from '../../components/AdminLayout';
-import { site } from '../../config/site';
 import { startPayment } from '../../lib/startPayment';
 
 const MIN_FUND = 600;
@@ -17,7 +16,7 @@ function Who() {
       </div>
       <div className="a-field">
         <label htmlFor="phone">Phone Number</label>
-        <input id="phone" readOnly value={account.phone || site.phone} />
+        <input id="phone" readOnly value={account.phone || '-'} />
       </div>
     </div>
   );

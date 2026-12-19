@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import AdminLayout, { useAdminNote } from '../../../components/AdminLayout';
 import Icon from '../../../components/Icon';
 
-const purposeLabel = { wallet: 'Wallet top-up', software: 'Software recharge', activation: 'Service activation' };
+const purposeLabel = { wallet: 'Wallet top-up', software: 'Software recharge', activation: 'Service activation', service: 'Service application' };
 
 function History() {
   const note = useAdminNote();

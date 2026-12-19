@@ -4,10 +4,11 @@ import { connectDB } from '../../../lib/mongodb';
 import { notify } from '../../../lib/notify';
 import { findService, requestStatuses } from '../../../lib/requestServices';
 import { cleanValues } from '../../../lib/requestValues';
+import Recharge from '../../../models/Recharge';
 import Attachment from '../../../models/Attachment';
 import ServiceRequest from '../../../models/ServiceRequest';
 
-// The admin changes the status or deletes. A user edits or deletes their own request.
+// The admin edits, changes the status or deletes. A user edits or deletes their own request.
 // Deleting a request also deletes its files.
 export default async function handler(req, res) {
   if (!['PATCH', 'DELETE'].includes(req.method)) {
@@ -24,8 +25,21 @@ export default async function handler(req, res) {
     const row = await ServiceRequest.findByIdAndDelete(req.query.id).lean();
     if (!row) return missing();
     await Attachment.deleteMany({ request: row._id });
+    await Recharge.deleteOne({ orderId: row.orderId, purpose: 'service', status: 'pending' });
     await notify(`${row.service} request ${row.orderId} deleted.`);
     return res.status(200).json({ ok: true });
+  }
+
+  // An admin's correction of the details keeps the status as it is.
+  if (account.admin && req.method === 'PATCH' && req.body?.values) {
+    const row = await ServiceRequest.findById(req.query.id).lean();
+    if (!row) return missing();
+    const info = findService(row.service);
+    const { values, error } = cleanValues(row.service, info?.kind, info?.pay ? { ...req.body.values, amount: row.price } : req.body.values);
+    if (error) return res.status(400).json({ error });
+    const updated = await ServiceRequest.findByIdAndUpdate(row._id, { values }, { new: true }).lean();
+    await notify(`${row.service} request ${row.orderId} edited.`);
+    return res.status(200).json(updated);
   }
 
   if (account.admin) {
@@ -44,11 +58,15 @@ export default async function handler(req, res) {
   if (req.method === 'DELETE') {
     await ServiceRequest.deleteOne(own);
     await Attachment.deleteMany({ request: row._id });
+    await Recharge.deleteOne({ orderId: row.orderId, purpose: 'service', status: 'pending' });
     await notify(`${account.uid} deleted the ${row.service} request ${row.orderId}.`);
     return res.status(200).json({ ok: true });
   }
 
-  const { values, error } = cleanValues(row.service, findService(row.service)?.kind, req.body?.values);
+  // The amount of a paid application cannot be changed after it is submitted.
+  const info = findService(row.service);
+  const input = info?.pay ? { ...req.body?.values, amount: row.price } : req.body?.values;
+  const { values, error } = cleanValues(row.service, info?.kind, input);
   if (error) return res.status(400).json({ error });
   // Changed details have to be checked again, so it goes back to pending.
   const updated = await ServiceRequest.findOneAndUpdate(own, { values, status: 'pending' }, { new: true }).lean();

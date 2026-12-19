@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   const user = matches.find((u) => verifyPassword(password, u.passwordHash));
 
   if (!user) return res.status(401).json({ error: 'Invalid username or password.' });
-  if (user.status !== 'active') return res.status(403).json({ error: 'Your account is inactive. Please contact the admin.' });
+  if (user.status !== 'active') return res.status(403).json({ error: 'Your account is blocked. Please contact the admin.' });
 
   startSession(res, String(user._id), user.passwordHash);
   return res.status(200).json({ ok: true });

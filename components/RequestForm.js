@@ -1,23 +1,12 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import Icon from './Icon';
-import { useAccount } from './AdminLayout';
 import { fieldsFor } from '../lib/requestFields';
 import { listHref } from '../lib/serviceActions';
 import { keepsFiles, tooBig, uploadFiles } from '../lib/attachments';
 
-// A signed-in user's own details start in the matching boxes, and can be typed over for a customer.
-// Names of a child, student or deceased person are left empty.
-function ownDetail({ key, label }, account) {
-  if (account.admin) return undefined;
-  if (key === 'mobile') return account.phone;
-  if (key === 'email') return account.email;
-  if (key === 'applicant' || (key === 'name' && ['Full Name', 'Customer Name'].includes(label))) return account.name;
-  return undefined;
-}
-
 function Field({ field }) {
-  const account = useAccount();
   const { key, label, options, multiline, radio, full, ...props } = field;
   const span = full ? { gridColumn: '1 / -1' } : undefined;
   const star = props.required && <span className="a-req">*</span>;
@@ -40,14 +29,14 @@ function Field({ field }) {
     <div className="a-field" style={span}>
       <label htmlFor={key}>{label} {props.required && <span className="a-req">*</span>}</label>
       {multiline ? (
-        <textarea id={key} name={key} rows={4} {...props} />
+        <textarea id={key} name={key} rows={4} autoComplete="off" {...props} />
       ) : options ? (
         <select id={key} name={key} required={props.required} defaultValue="">
           <option value="">Select {label}</option>
           {options.map((o) => <option key={o}>{o}</option>)}
         </select>
       ) : (
-        <input id={key} name={key} defaultValue={ownDetail(field, account)} {...props} />
+        <input id={key} name={key} autoComplete="off" {...props} />
       )}
     </div>
   );
@@ -55,6 +44,7 @@ function Field({ field }) {
 
 // Saves the typed details, then the chosen files where the form keeps them.
 export default function RequestForm({ service, info, onCancel }) {
+  const router = useRouter();
   const [done, setDone] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -98,10 +88,12 @@ export default function RequestForm({ service, info, onCancel }) {
     setState('');
     setDone(body.orderId);
     if (failed) setError(`${failed} The request is saved: add the file with Edit in View requests.`);
+    // Paid applications go to the QR code. A failed upload stays here so the message can be read.
+    else if (info.pay) router.push({ pathname: '/payment', query: { for: 'service', service, amount: values.amount } });
   }
 
   return (
-    <form className="a-pan-card" onSubmit={submit} onChange={() => { setDone(''); setError(''); }}>
+    <form className="a-pan-card" autoComplete="off" onSubmit={submit} onChange={() => { setDone(''); setError(''); }}>
       <h2 className="a-pan-title">{service}{info.kind === 'bank' && ' Account Opening'}</h2>
       <Link href={listHref(service)} className="a-pan-back">View requests →</Link>
       {info.official && (
@@ -155,7 +147,7 @@ export default function RequestForm({ service, info, onCancel }) {
         </div>
       ) : (
         <>
-          <button type="submit" className="btn block" disabled={busy}>{busy ? 'Saving...' : 'Submit'}</button>
+          <button type="submit" className="btn block" disabled={busy}>{busy ? 'Saving...' : info.pay ? 'Submit & Pay' : 'Submit'}</button>
           {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
         </>
       )}

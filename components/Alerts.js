@@ -3,7 +3,6 @@ import Modal from './Modal';
 import { site } from '../config/site';
 
 const poppins = Poppins({ weight: ['400', '600', '700'], subsets: ['latin', 'devanagari'] });
-const tel = `tel:+91${site.phone}`;
 
 // Shown when the website opens
 export function NoticeAlert({ onContinue }) {
@@ -13,7 +12,6 @@ export function NoticeAlert({ onContinue }) {
         <div className="warn-icon">!</div>
         <h2>Important Notice!</h2>
         <p>Please update your portal link to:<br /><a className="strong" href={site.url}>{site.url}</a></p>
-        <p>📞 Helpline Number: <a href={tel}>91-{site.phone}</a></p>
         <p><b>Note:</b> All users must update their access before continuing to use all services.</p>
         <hr />
         <h3 lang="hi">⚠️ चेतावनी | Warning</h3>
@@ -24,7 +22,6 @@ export function NoticeAlert({ onContinue }) {
         <p lang="hi">❌ अगर आपने किसी व्यक्ति को निजी तौर पर भुगतान किया, तो उसकी कोई जिम्मेदारी Portal Admin या {site.name} की नहीं होगी।</p>
         <p lang="hi">अगर कोई आपसे निजी पेमेंट मांगता है, तो तुरंत रिपोर्ट करें।</p>
         <p>
-          📞 <b>Official Admin WhatsApp:</b> {site.phone}<br />
           🔗 <a className="strong" href={site.whatsappGroup} target="_blank" rel="noreferrer">Join Official WhatsApp Group</a>
         </p>
         <p>– {site.name} Management</p>
@@ -43,7 +40,6 @@ export function FraudAlert({ onContinue }) {
         <h2>🚨 FRAUD ALERT - सावधान रहें!</h2>
         <p>🛡️ <b>{site.name}</b> की तरफ से एक जरूरी सूचना:</p>
         <div className="contact">
-          ✔️ <b>Official Admin Number:</b> <span className="pink">{site.phone}</span><br />
           📱 <b>Official WhatsApp Group:</b> <a href={site.whatsappGroup} target="_blank" rel="noreferrer">Join Now</a>
         </div>
         <ul>
@@ -54,7 +50,7 @@ export function FraudAlert({ onContinue }) {
         </ul>
         <div className="tips">
           🔒 <b>फ्रॉड से बचने के लिए:</b><br />
-          ❗ सिर्फ ऊपर दिए गए नंबर और ग्रुप पर भरोसा करें।<br />
+          ❗ सिर्फ ऊपर दिए गए ग्रुप पर भरोसा करें।<br />
           ❗ किसी अनजान व्यक्ति को भुगतान न करें।<br />
           ❗ Admin की तरफ से कभी कॉल या मैसेज द्वारा पेमेंट की मांग नहीं की जाती।
         </div>
