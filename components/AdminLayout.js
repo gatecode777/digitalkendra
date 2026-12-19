@@ -26,6 +26,21 @@ export default function AdminLayout({ children, active }) {
   const [account, setAccount] = useState(lastAccount);
   const [note, setNote] = useState('');
   const [openMenu, setOpenMenu] = useState(() => parentFor(active));
+  // Phones and tablets: the side menu slides in from the ☰ button.
+  const [drawer, setDrawer] = useState(false);
+
+  useEffect(() => { setDrawer(false); }, [router.asPath]);
+
+  useEffect(() => {
+    if (!drawer) return;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => e.key === 'Escape' && setDrawer(false);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [drawer]);
 
   useEffect(() => {
     showNote = setNote;
@@ -58,12 +73,12 @@ export default function AdminLayout({ children, active }) {
 
   function clickNav(n) {
     if (n.children) { setOpenMenu(openMenu === n.label ? null : n.label); return; }
-    if (n.href) { router.push(n.href); return; }
+    if (n.href) { setDrawer(false); router.push(n.href); return; }
     setNote(`"${n.label}" is not wired up in this demo.`);
   }
 
   function clickChild(c) {
-    if (c.href) { router.push(c.href); return; }
+    if (c.href) { setDrawer(false); router.push(c.href); return; }
     setNote(`"${c.label}" is not wired up in this demo.`);
   }
 
@@ -72,10 +87,12 @@ export default function AdminLayout({ children, active }) {
   return (
     <AccountContext.Provider value={account}>
       <div className="admin">
-        <aside className="a-side">
+        {drawer && <div className="a-backdrop" onClick={() => setDrawer(false)} />}
+        <aside id="side-menu" className={drawer ? 'a-side open' : 'a-side'}>
           <div className="a-brand">
             <img src="/logo.svg" alt="" width="34" height="34" />
             <span>{site.name}</span>
+            <button type="button" className="a-close" onClick={() => setDrawer(false)} aria-label="Close menu"><Icon name="x" size={20} /></button>
           </div>
           <nav>
             {(account.admin ? nav : userNav).map((n) => {
@@ -104,14 +121,15 @@ export default function AdminLayout({ children, active }) {
 
         <main className="a-main">
           <header className="a-top">
-            <span className="a-helpline"><Icon name="phone" size={14} /> Helpline: {site.phone}</span>
+            <button type="button" className="a-menu-btn" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer} aria-controls="side-menu"><Icon name="menu" size={24} /></button>
+            <a className="a-helpline" href={`tel:+91${site.phone}`}><Icon name="phone" size={14} /> <span>Helpline: {site.phone}</span></a>
             <input className="a-search" placeholder="Search for..." onChange={() => {}} />
             <div className="a-top-right">
-              {!account.admin && <button type="button" className="btn ghost" onClick={() => router.push('/admin/change-password')}><Icon name="key" size={15} /> Password Change</button>}
-              <button type="button" className="btn" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={logout}><Icon name="logOut" size={15} /> Logout</button>
+              {!account.admin && <button type="button" className="btn ghost" onClick={() => router.push('/admin/change-password')} aria-label="Password Change"><Icon name="key" size={15} /> <span className="a-wide">Password Change</span></button>}
+              <button type="button" className="btn" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={logout} aria-label="Logout"><Icon name="logOut" size={15} /> <span className="a-wide">Logout</span></button>
               <NotificationBell />
               <button type="button" className="a-icon-btn" onClick={() => setNote('No new messages in this demo.')}><Icon name="mail" size={22} /><span className="a-badge">0</span></button>
-              <span className="a-pill"><Icon name="userCircle" size={15} /> {account.name}</span>
+              <button type="button" className="a-pill" title="My Profile" aria-label={`My Profile: ${account.name}`} onClick={() => router.push('/admin/profile')}><Icon name="userCircle" size={15} /> <span>{account.name}</span></button>
             </div>
           </header>
 

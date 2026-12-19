@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import AdminLayout, { useAdminNote } from '../../../components/AdminLayout';
 import Icon from '../../../components/Icon';
-
-const roleLabel = { operator: 'Operator', retailer: 'Retailer', distributor: 'Distributor', master_distributor: 'Master Distributor', admin: 'Admin' };
+import { copyRows, downloadCsv } from '../../../lib/exportTable';
+import { roleLabel } from '../../../lib/roles';
 
 export default function UserList() {
   const setNote = useAdminNote();
   const router = useRouter();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+  const found = users.filter((u) => `${u.fullName} ${u.email} ${u.uid} ${u.phone}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => {
     fetch('/api/users')
@@ -40,28 +42,45 @@ export default function UserList() {
     setNote(`User ${user.uid} deleted.`);
   }
 
+  // Exports and printing use the rows the search is showing.
+  async function exportAs(label) {
+    if (label === 'PDF' || label === 'Print') { window.print(); return; }
+    const rows = [
+      ['S/No', 'User ID', 'Mobile No', 'Name', 'Email ID', 'Wallet', 'User Type', 'Status'],
+      ...found.map((u, i) => [i + 1, u.uid, u.phone, u.fullName, u.email, u.walletBalance, roleLabel[u.role] || u.role, u.status])
+    ];
+    if (label !== 'Copy') { downloadCsv(label === 'Excel' ? 'users-excel.csv' : 'users.csv', rows); return; }
+    try {
+      await copyRows(rows);
+      setNote(`${found.length} users copied.`);
+    } catch {
+      setNote('Could not copy. Use CSV instead.');
+    }
+  }
+
   return (
     <AdminLayout active="/admin/users/list">
       <div className="a-page">
         <div className="a-panel">
           <div className="a-panel-head"><Icon name="users" /> All User Admin List</div>
           <div className="a-toolbar">
-            <div className="a-search-box"><Icon name="search" size={16} /><input placeholder="Search users by name, email, ID..." /></div>
+            <div className="a-search-box"><Icon name="search" size={16} /><input placeholder="Search users by name, email, ID..." value={query} onChange={(e) => setQuery(e.target.value)} /></div>
             <div className="btn-group">
               {['Copy', 'CSV', 'Excel', 'PDF', 'Print'].map((label) => (
-                <button key={label} type="button" className="btn xs outline-dark" onClick={() => setNote(`"${label}" export is not active in this demo.`)}>{label}</button>
+                <button key={label} type="button" className="btn xs outline-dark" onClick={() => exportAs(label)}>{label}</button>
               ))}
             </div>
           </div>
           <div className="a-table-wrap">
             <table className="a-table">
               <thead>
-                <tr><th>S/No</th><th>User ID</th><th>Mobile No</th><th>Name</th><th>Email ID</th><th>Wallet</th><th>User Type</th><th>Status</th><th>Toggle</th><th>Action</th></tr>
+                <tr><th>S/No</th><th>User ID</th><th>Mobile No</th><th>Name</th><th>Email ID</th><th>Wallet</th><th>User Type</th><th>Status</th><th className="no-print">Toggle</th><th className="no-print">Action</th></tr>
               </thead>
               <tbody>
                 {loading && <tr><td colSpan={10} className="a-empty">Loading...</td></tr>}
                 {!loading && users.length === 0 && <tr><td colSpan={10} className="a-empty">No users yet — add one from "Add User".</td></tr>}
-                {users.map((u, i) => (
+                {users.length > 0 && found.length === 0 && <tr><td colSpan={10} className="a-empty">No user matches your search.</td></tr>}
+                {found.map((u, i) => (
                   <tr key={u._id}>
                     <td>{i + 1}</td>
                     <td>{u.uid}</td>
@@ -71,9 +90,9 @@ export default function UserList() {
                     <td><span className="pill info">₹{u.walletBalance}</span></td>
                     <td><span className={`pill ${u.role === 'operator' ? 'info' : 'violet'}`}>{roleLabel[u.role] || u.role}</span></td>
                     <td><span className={`pill ${u.status === 'active' ? 'ok' : 'bad'}`}>{u.status === 'active' ? 'Active' : 'Inactive'}</span></td>
-                    <td><button type="button" className={`btn xs ${u.status === 'active' ? 'red' : 'green'}`} onClick={() => toggle(u)}>{u.status === 'active' ? 'Deactivate' : 'Activate'}</button></td>
-                    <td style={{ display: 'flex', gap: 8 }}>
-                      <button type="button" className="btn xs blue" onClick={() => setNote('Approval letter is not active in this demo.')}><Icon name="fileCheck" size={13} /> Approval Letter</button>
+                    <td className="no-print"><button type="button" className={`btn xs ${u.status === 'active' ? 'red' : 'green'}`} onClick={() => toggle(u)}>{u.status === 'active' ? 'Deactivate' : 'Activate'}</button></td>
+                    <td className="no-print" style={{ display: 'flex', gap: 8 }}>
+                      <button type="button" className="btn xs blue" onClick={() => router.push(`/admin/users/letter?id=${u._id}`)}><Icon name="fileCheck" size={13} /> Approval Letter</button>
                       <button type="button" className="icon-btn-plain" onClick={() => router.push(`/admin/users/add?id=${u._id}`)} aria-label="Edit"><Icon name="edit" size={15} /></button>
                       <button type="button" className="icon-btn-plain" onClick={() => remove(u)} aria-label="Delete"><Icon name="trash" size={15} /></button>
                     </td>
