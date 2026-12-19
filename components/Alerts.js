@@ -1,0 +1,66 @@
+import { Poppins } from 'next/font/google';
+import Modal from './Modal';
+import { site } from '../config/site';
+
+const poppins = Poppins({ weight: ['400', '600', '700'], subsets: ['latin', 'devanagari'] });
+const tel = `tel:+91${site.phone}`;
+
+// Shown when the website opens
+export function NoticeAlert({ onContinue }) {
+  return (
+    <Modal onClose={onContinue}>
+      <div className="alert notice">
+        <div className="warn-icon">!</div>
+        <h2>Important Notice!</h2>
+        <p>Please update your portal link to:<br /><a className="strong" href={site.url}>{site.url}</a></p>
+        <p>📞 Helpline Number: <a href={tel}>91-{site.phone}</a></p>
+        <p><b>Note:</b> All users must update their access before continuing to use all services.</p>
+        <hr />
+        <h3 lang="hi">⚠️ चेतावनी | Warning</h3>
+        <p lang="hi">
+          किसी को भी व्यक्तिगत रूप से भुगतान न करें।<br />
+          सिर्फ <b>{site.name}</b> के आधिकारिक पोर्टल के माध्यम से ही भुगतान करें।
+        </p>
+        <p lang="hi">❌ अगर आपने किसी व्यक्ति को निजी तौर पर भुगतान किया, तो उसकी कोई जिम्मेदारी Portal Admin या {site.name} की नहीं होगी।</p>
+        <p lang="hi">अगर कोई आपसे निजी पेमेंट मांगता है, तो तुरंत रिपोर्ट करें।</p>
+        <p>
+          📞 <b>Official Admin WhatsApp:</b> {site.phone}<br />
+          🔗 <a className="strong" href={site.whatsappGroup} target="_blank" rel="noreferrer">Join Official WhatsApp Group</a>
+        </p>
+        <p>– {site.name} Management</p>
+        <button type="button" className="alert-btn" onClick={onContinue}>Okay, Got it!</button>
+      </div>
+    </Modal>
+  );
+}
+
+// Shown after clicking Login & Register
+export function FraudAlert({ onContinue }) {
+  return (
+    <Modal onClose={onContinue}>
+      <div className={`alert fraud ${poppins.className}`} lang="hi">
+        <div className="warn-icon">!</div>
+        <h2>🚨 FRAUD ALERT - सावधान रहें!</h2>
+        <p>🛡️ <b>{site.name}</b> की तरफ से एक जरूरी सूचना:</p>
+        <div className="contact">
+          ✔️ <b>Official Admin Number:</b> <span className="pink">{site.phone}</span><br />
+          📱 <b>Official WhatsApp Group:</b> <a href={site.whatsappGroup} target="_blank" rel="noreferrer">Join Now</a>
+        </div>
+        <ul>
+          <li>🚫 Admin के अलावा किसी और नंबर, नाम या ग्रुप से संपर्क न करें।</li>
+          <li>💰 Admin कभी भी पर्सनल QR पर Payment नहीं मांगते।</li>
+          <li>🌐 सिर्फ हमारी Official Website पर किया गया Payment ही मान्य होगा।</li>
+          <li>⚠️ किसी अन्य माध्यम से Payment करने पर, आपकी जिम्मेदारी स्वयं की होगी।</li>
+        </ul>
+        <div className="tips">
+          🔒 <b>फ्रॉड से बचने के लिए:</b><br />
+          ❗ सिर्फ ऊपर दिए गए नंबर और ग्रुप पर भरोसा करें।<br />
+          ❗ किसी अनजान व्यक्ति को भुगतान न करें।<br />
+          ❗ Admin की तरफ से कभी कॉल या मैसेज द्वारा पेमेंट की मांग नहीं की जाती।
+        </div>
+        <p className="stay">🚨 सतर्क रहें, सुरक्षित रहें — यही आपकी सुरक्षा की कुंजी है।</p>
+        <button type="button" className="alert-btn" onClick={onContinue}>✅ मैंने पढ़ लिया</button>
+      </div>
+    </Modal>
+  );
+}

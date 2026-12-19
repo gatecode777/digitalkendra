@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'react';
+import { useAccount, useAdminNote } from './AdminLayout';
+import Modal from './Modal';
+import RowActions from './RowActions';
+import EditModal from './EditModal';
+import { sendRow } from '../lib/sendRow';
+import { findService } from '../lib/requestServices';
+import { fieldsFor } from '../lib/requestFields';
+import { keepsFiles, tooBig, uploadFiles } from '../lib/attachments';
+
+const pill = { pending: 'wait', success: 'ok', rejected: 'bad' };
+
+// Saved requests for one service, a whole group, or everything when neither is given. Must be used inside AdminLayout.
+export default function RequestTable({ service, group, status }) {
+  const account = useAccount();
+  const note = useAdminNote();
+  const [rows, setRows] = useState(null);
+  const [open, setOpen] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [version, setVersion] = useState(0);
+  const columns = ['#', 'Order ID', ...(service ? [] : ['Service']), 'Name', 'Mobile', 'Status', 'Added On', ...(account.admin ? ['Added By'] : []), 'Action'];
+  const query = new URLSearchParams(Object.entries({ service, group, status }).filter(([, v]) => v)).toString();
+
+  useEffect(() => {
+    let live = true;
+    setRows(null);
+    fetch(`/api/requests?${query}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((list) => { if (live) setRows(list); })
+      .catch(() => { if (live) { setRows([]); note('Could not load the requests.'); } });
+    return () => { live = false; };
+  }, [query, version]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function mark(row, next) {
+    const res = await fetch(`/api/requests/${row._id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: next })
+    }).catch(() => null);
+    if (!res?.ok) { note('Could not change the status.'); return; }
+    setRows((list) => (status && status !== next
+      ? list.filter((r) => r._id !== row._id)
+      : list.map((r) => (r._id === row._id ? { ...r, status: next } : r))));
+  }
+
+  async function save(data) {
+    const entries = Object.entries(data);
+    const values = Object.fromEntries(entries.filter(([, v]) => typeof v === 'string'));
+    const files = entries.filter(([, v]) => typeof v !== 'string' && v.size > 0);
+    const large = files.map(([, file]) => tooBig(file)).find(Boolean);
+    if (large) return large;
+    const failed = (await sendRow(`/api/requests/${editing._id}`, 'PATCH', { values })) || (await uploadFiles(editing._id, files));
+    if (failed) return failed;
+    // Read the list again: an edited request goes back to pending and may have new files.
+    setEditing(null);
+    setVersion((v) => v + 1);
+    return '';
+  }
+
+  async function removeFile(file) {
+    if (!window.confirm(`Delete the file ${file.name}? This cannot be undone.`)) return;
+    const failed = await sendRow(`/api/files/${file._id}`, 'DELETE');
+    if (failed) { note(failed); return; }
+    setOpen((row) => ({ ...row, files: row.files.filter((f) => f._id !== file._id) }));
+    setVersion((v) => v + 1);
+  }
+
+  async function remove(row) {
+    if (!window.confirm(`Delete request ${row.orderId}? This cannot be undone.`)) return;
+    const failed = await sendRow(`/api/requests/${row._id}`, 'DELETE');
+    if (failed) { note(failed); return; }
+    setRows((list) => list.filter((r) => r._id !== row._id));
+  }
+
+  return (
+    <div className="a-panel a-table-wrap">
+      <table className="a-table a-rep-table">
+        <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+        <tbody>
+          {!rows?.length && <tr><td colSpan={columns.length} className="a-empty">{rows ? 'No requests here yet.' : 'Loading...'}</td></tr>}
+          {rows?.map((r, i) => (
+            <tr key={r._id}>
+              <td>{i + 1}</td>
+              <td>{r.orderId}</td>
+              {!service && <td>{r.service}</td>}
+              <td>{r.values.name || r.values.applicationNo || '-'}</td>
+              <td>{r.values.mobile || '-'}</td>
+              <td><span className={`pill ${pill[r.status]}`}>{r.status}</span></td>
+              <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
+              {account.admin && <td>{r.addedBy}</td>}
+              <td>
+                <button type="button" className="btn xs blue" onClick={() => setOpen(r)}>View</button>
+                {!account.admin && <>{' '}<RowActions onEdit={() => setEditing(r)} onDelete={() => remove(r)} /></>}
+                {account.admin && <>{' '}<button type="button" className="btn xs red" onClick={() => remove(r)}>Delete</button></>}
+                {account.admin && r.status === 'pending' && (
+                  <>
+                    {' '}<button type="button" className="btn xs green" onClick={() => mark(r, 'success')}>Success</button>
+                    {' '}<button type="button" className="btn xs red" onClick={() => mark(r, 'rejected')}>Reject</button>
+                  </>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {editing && (
+        <EditModal
+          title={`Edit ${editing.service}`}
+          fields={fieldsFor(editing.service, findService(editing.service)?.kind).filter((f) => f.type !== 'file' || keepsFiles(editing.group))}
+          values={editing.values}
+          onSave={save}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {open && (
+        <Modal onClose={() => setOpen(null)}>
+          <div className="a-pan-card">
+            <h2 className="a-pan-title">{open.service}</h2>
+            {fieldsFor(open.service, findService(open.service)?.kind)
+              .filter((f) => open.values[f.key])
+              .map((f) => <p key={f.key}><b>{f.label}:</b> {open.values[f.key]}</p>)}
+            {open.price > 0 && <p><b>Charge:</b> ₹{open.price}</p>}
+            {open.files?.map((file) => (
+              <p key={file._id}>
+                <b>{fieldsFor(open.service, findService(open.service)?.kind).find((f) => f.key === file.key)?.label || file.key}:</b>{' '}
+                <a href={`/api/files/${file._id}`}>{file.name}</a>{' '}
+                <button type="button" className="btn xs red" onClick={() => removeFile(file)}>Delete file</button>
+              </p>
+            ))}
+            <button type="button" className="btn ghost" onClick={() => setOpen(null)}>Close</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
