@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 
 const SEEN_KEY = 'ssp_notifications_seen';
@@ -7,6 +7,20 @@ export default function NotificationBell() {
   const [rows, setRows] = useState([]);
   const [seen, setSeen] = useState('');
   const [open, setOpen] = useState(false);
+  const box = useRef(null);
+
+  // A click or tap anywhere outside the bell, or the Escape key, closes the list.
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e) => { if (!box.current.contains(e.target)) setOpen(false); };
+    const escape = (e) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
 
   async function load() {
     try {
@@ -48,7 +62,7 @@ export default function NotificationBell() {
   const unread = rows.filter((r) => r.createdAt > seen).length;
 
   return (
-    <div className="a-bell">
+    <div className="a-bell" ref={box}>
       <button type="button" className="a-icon-btn" aria-label="Notifications" onClick={toggle}>
         <Icon name="bell" size={22} />
         <span className="a-badge">{unread}</span>
