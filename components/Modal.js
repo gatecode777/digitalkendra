@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export default function Modal({ children, onClose, wide }) {
+export default function Modal({ children, onClose, wide, small }) {
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -13,7 +13,7 @@ export default function Modal({ children, onClose, wide }) {
 
   return (
     <div className="overlay">
-      <div className={wide ? 'modal wide' : 'modal'} role="dialog" aria-modal="true">{children}</div>
+      <div className={wide ? 'modal wide' : small ? 'modal small' : 'modal'} role="dialog" aria-modal="true">{children}</div>
     </div>
   );
 }

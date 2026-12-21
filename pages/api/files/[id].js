@@ -1,7 +1,9 @@
 import { isValidObjectId } from 'mongoose';
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
+import { approvedMessage, madeByMe } from '../../../lib/owner';
 import Attachment from '../../../models/Attachment';
+import Recharge from '../../../models/Recharge';
 import ServiceRequest from '../../../models/ServiceRequest';
 
 // Download or remove one file. Only the admin and the user who made the request can.
@@ -21,6 +23,11 @@ export default async function handler(req, res) {
   if (!account.admin && !(await ServiceRequest.exists({ _id: file.request, user: account.id }))) return missing();
 
   if (req.method === 'DELETE') {
+    const made = await ServiceRequest.findById(file.request, 'user status orderId').lean();
+    if (made && !account.admin && (made.status === 'success' || (await Recharge.exists({ orderId: made.orderId, purpose: 'service', status: 'success' })))) {
+      return res.status(409).json({ error: approvedMessage });
+    }
+    if (made && !madeByMe(account, made)) return res.status(403).json({ error: 'Only the person who made this request can delete its files.' });
     await file.deleteOne();
     return res.status(200).json({ ok: true });
   }

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import PanPage from '../../../components/PanPage';
 import { panModes, panTypes } from '../../../lib/panOptions';
 import { indianMobileProps } from '../../../lib/validation';
@@ -9,6 +10,14 @@ function PanForm() {
   const [form, setForm] = useState(empty);
   const [result, setResult] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [charge, setCharge] = useState(0);
+
+  useEffect(() => {
+    fetch('/api/pan?charge=1')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => setCharge(body?.charge || 0))
+      .catch(() => null);
+  }, []);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   async function submit(e) {
@@ -18,11 +27,11 @@ function PanForm() {
     try {
       const res = await fetch('/api/pan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error);
+      if (!res.ok) throw Object.assign(new Error(body.error), { addFund: body.addFund });
       setForm(empty);
       setResult({ ok: true, text: `Application saved. Order ID: ${body.orderId}` });
     } catch (err) {
-      setResult({ ok: false, text: err.message || 'Could not save the application.' });
+      setResult({ ok: false, text: err.message || 'Could not save the application.', addFund: err.addFund });
     }
     setSaving(false);
   }
@@ -40,6 +49,7 @@ function PanForm() {
   return (
       <form className="a-pan-card" autoComplete="off" onSubmit={submit}>
         <h2 className="a-pan-title">Apply for PAN Card</h2>
+        {charge > 0 && <p className="a-pan-error">Charge: ₹{charge}, paid from your wallet.</p>}
         <div className="a-field">
           <label htmlFor="mobile">Mobile Number <span className="a-req">*</span></label>
           <input id="mobile" required {...indianMobileProps} placeholder="Enter 10-digit mobile number" value={form.mobile} onChange={set('mobile')} />
@@ -48,6 +58,7 @@ function PanForm() {
         {select('type', 'PAN Type', panTypes)}
         <button type="submit" className="btn block" disabled={saving}>{saving ? 'Saving...' : 'Apply for PAN'}</button>
         {result && <p className={result.ok ? 'a-pan-ok' : 'a-pan-error'} role="status">{result.text}</p>}
+        {result?.addFund && <Link href="/admin/add-fund" className="btn block">Add Fund</Link>}
       </form>
   );
 }

@@ -394,3 +394,34 @@ button.a-pill { border: 0; cursor: pointer; color: inherit; }
 .a-whatsapp { position: fixed; right: 20px; bottom: 20px; z-index: 9; width: 58px; height: 58px; border-radius: 50%; background: #25d366; display: grid; place-items: center; box-shadow: 0 6px 18px #0004; }
 .a-main { padding-bottom: 90px; }
 @media (max-width: 640px) { .a-whatsapp { right: 14px; bottom: 14px; width: 52px; height: 52px; } }
+
+/* QR screen with the UTR and screenshot form beside the code */
+.pay-card.with-proof { max-width: 880px; }
+.pay-columns { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.pay-columns > * { min-width: 0; }
+.pay-proof { display: flex; flex-direction: column; gap: 14px; padding: 24px 28px; border-left: 1px solid #e5e7eb; }
+.pay-proof h3 { font-size: 17px; }
+.pay-note { font-size: 12.5px; color: #64748b; }
+@media (max-width: 760px) {
+  .pay-columns { grid-template-columns: 1fr; }
+  .pay-proof { border-left: 0; border-top: 1px solid #e5e7eb; padding: 20px 18px; }
+  .pay-proof input { font-size: 16px; }
+}
+
+/* Yes / Cancel popup */
+.modal.small { max-width: 440px; }
+.alert .confirm-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+.alert .confirm-actions .red, .alert .confirm-actions .green { border-color: transparent; }
+.icon-btn-plain:disabled { opacity: .35; cursor: not-allowed; }
+.pay-must { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; color: #92400e; font-size: 13.5px; line-height: 1.5; padding: 10px 12px; }
+/* Long emails and names wrap instead of widening the page */
+.a-pan-card p, .a-pan-card h2, .alert p { overflow-wrap: anywhere; }
+.row-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.row-actions .btn { white-space: nowrap; }
+
+/* Every row stays on one line; a wide table scrolls sideways inside its own box */
+.a-table th, .a-table td { white-space: nowrap; }
+.a-table:not(.a-profile) th, .a-table:not(.a-profile) td { padding-left: 12px; padding-right: 12px; }
+.a-table td.a-empty, .a-table.a-profile td { white-space: normal; }
+.a-table-wrap { -webkit-overflow-scrolling: touch; }
+@media print { .a-table th, .a-table td { white-space: normal; } }

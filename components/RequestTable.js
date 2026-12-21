@@ -7,6 +7,7 @@ import { sendRow } from '../lib/sendRow';
 import { findService } from '../lib/requestServices';
 import { fieldsFor } from '../lib/requestFields';
 import { keepsFiles, tooBig, uploadFiles } from '../lib/attachments';
+import { statusLabel, statusMoves, moveButton } from '../lib/requestStatus';
 
 const pill = { pending: 'wait', success: 'ok', rejected: 'bad' };
 
@@ -18,7 +19,7 @@ export default function RequestTable({ service, group, status }) {
   const [open, setOpen] = useState(null);
   const [editing, setEditing] = useState(null);
   const [version, setVersion] = useState(0);
-  const columns = ['#', 'Order ID', ...(service ? [] : ['Service']), 'Name', 'Mobile', 'Status', 'Added On', ...(account.admin ? ['Added By'] : []), 'Action'];
+  const columns = ['#', 'Order ID', ...(service ? [] : ['Service']), 'Name', 'Mobile', 'Status', 'Amount', 'Added On', ...(account.admin ? ['Added By'] : []), 'Action'];
   const query = new URLSearchParams(Object.entries({ service, group, status }).filter(([, v]) => v)).toString();
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export default function RequestTable({ service, group, status }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: next })
     }).catch(() => null);
-    if (!res?.ok) { note('Could not change the status.'); return; }
+    if (!res?.ok) { note((await res?.json().catch(() => null))?.error || 'Could not change the status.'); return; }
     setRows((list) => (status && status !== next
       ? list.filter((r) => r._id !== row._id)
       : list.map((r) => (r._id === row._id ? { ...r, status: next } : r))));
@@ -85,18 +86,16 @@ export default function RequestTable({ service, group, status }) {
               {!service && <td>{r.service}</td>}
               <td>{r.values.name || r.values.applicationNo || '-'}</td>
               <td>{r.values.mobile || '-'}</td>
-              <td><span className={`pill ${pill[r.status]}`}>{r.status}</span></td>
+              <td><span className={`pill ${pill[r.status]}`}>{statusLabel[r.status]}</span></td>
+              <td>₹{r.price}</td>
               <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
               {account.admin && <td>{r.addedBy}</td>}
               <td>
                 <button type="button" className="btn xs blue" onClick={() => setOpen(r)}>View</button>
-                {' '}<RowActions onEdit={() => setEditing(r)} onDelete={() => remove(r)} />
-                {account.admin && r.status === 'pending' && (
-                  <>
-                    {' '}<button type="button" className="btn xs green" onClick={() => mark(r, 'success')}>Success</button>
-                    {' '}<button type="button" className="btn xs red" onClick={() => mark(r, 'rejected')}>Reject</button>
-                  </>
-                )}
+                {' '}<RowActions onEdit={() => setEditing(r)} onDelete={() => remove(r)} disabled={!r.mine || r.locked} />
+                {account.admin && statusMoves[r.status].map((next) => (
+                  <span key={next}>{' '}<button type="button" className={`btn xs ${moveButton[next][0]}`} onClick={() => mark(r, next)}>{moveButton[next][1]}</button></span>
+                ))}
               </td>
             </tr>
           ))}
@@ -105,7 +104,7 @@ export default function RequestTable({ service, group, status }) {
       {editing && (
         <EditModal
           title={`Edit ${editing.service}`}
-          fields={fieldsFor(editing.service, findService(editing.service)?.kind).filter((f) => (f.type !== 'file' || keepsFiles(editing.group)) && !(f.key === 'amount' && findService(editing.service)?.pay))}
+          fields={fieldsFor(editing.service, findService(editing.service)?.kind).filter((f) => (f.type !== 'file' || keepsFiles(editing.group)) && !(f.key === 'amount' && findService(editing.service)?.pay) && !(f.key === 'quantity' && findService(editing.service)?.kind === 'device'))}
           values={editing.values}
           onSave={save}
           onClose={() => setEditing(null)}
@@ -123,7 +122,7 @@ export default function RequestTable({ service, group, status }) {
               <p key={file._id}>
                 <b>{fieldsFor(open.service, findService(open.service)?.kind).find((f) => f.key === file.key)?.label || file.key}:</b>{' '}
                 <a href={`/api/files/${file._id}`}>{file.name}</a>{' '}
-                <button type="button" className="btn xs red" onClick={() => removeFile(file)}>Delete file</button>
+                {open.mine && !open.locked && <button type="button" className="btn xs red" onClick={() => removeFile(file)}>Delete file</button>}
               </p>
             ))}
             <button type="button" className="btn ghost" onClick={() => setOpen(null)}>Close</button>

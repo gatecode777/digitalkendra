@@ -53,9 +53,11 @@ export default function CertificateList() {
                     <td>{fmt(r.issueDate)}</td>
                     <td>{fmt(r.expiryDate)}</td>
                     <td>{r.department || '-'}</td>
-                    <td style={{ display: 'flex', gap: 8 }}>
-                      <button type="button" className="icon-btn-plain" onClick={() => router.push(`/admin/users/certificate-apply?id=${r._id}`)} aria-label="Edit"><Icon name="edit" size={15} /></button>
-                      <button type="button" className="icon-btn-plain" onClick={() => remove(r)} aria-label="Delete"><Icon name="trash" size={15} /></button>
+                    <td>
+                      <div className="row-actions">
+                        <button type="button" className="icon-btn-plain" onClick={() => router.push(`/admin/users/certificate-apply?id=${r._id}`)} aria-label="Edit"><Icon name="edit" size={15} /></button>
+                        <button type="button" className="icon-btn-plain" onClick={() => remove(r)} aria-label="Delete"><Icon name="trash" size={15} /></button>
+                      </div>
                     </td>
                   </tr>
                 ))}

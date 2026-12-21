@@ -4,7 +4,9 @@ import { requireAccount } from '../../../../lib/auth';
 import { connectDB } from '../../../../lib/mongodb';
 import { findService } from '../../../../lib/requestServices';
 import { fieldsFor } from '../../../../lib/requestFields';
+import { approvedMessage, madeByMe } from '../../../../lib/owner';
 import Attachment from '../../../../models/Attachment';
+import Recharge from '../../../../models/Recharge';
 import ServiceRequest from '../../../../models/ServiceRequest';
 
 export const config = { api: { bodyParser: { sizeLimit: '3mb' } } };
@@ -24,6 +26,11 @@ export default async function handler(req, res) {
 
   const row = await ServiceRequest.findOne({ _id: req.query.id, ...(account.admin ? {} : { user: account.id }) }).lean();
   if (!row) return res.status(404).json({ error: 'Request not found.' });
+  if (!madeByMe(account, row)) return res.status(403).json({ error: 'Only the person who made this request can change its files.' });
+
+  if (!account.admin && (row.status === 'success' || (await Recharge.exists({ orderId: row.orderId, purpose: 'service', status: 'success' })))) {
+    return res.status(409).json({ error: approvedMessage });
+  }
 
   const key = String(req.body?.key || '');
   const field = fieldsFor(row.service, findService(row.service)?.kind).find((f) => f.key === key && f.type === 'file');
@@ -37,6 +44,6 @@ export default async function handler(req, res) {
   const name = String(req.body?.name || key).replace(/[^\w. -]/g, '_').slice(-100);
   await Attachment.findOneAndUpdate({ request: row._id, key }, { name, type, data }, { upsert: true });
   // A changed document has to be checked again.
-  if (!account.admin) await ServiceRequest.updateOne({ _id: row._id }, { status: 'pending' });
+  if (!account.admin) await ServiceRequest.updateOne({ _id: row._id, status: { $ne: 'rejected' } }, { status: 'pending' });
   return res.status(201).json({ ok: true });
 }

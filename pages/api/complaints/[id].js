@@ -22,7 +22,8 @@ export default async function handler(req, res) {
     return row ? res.status(200).json({ ok: true }) : missing();
   }
 
-  const own = { _id: req.query.id, user: account.id };
+  // A resolved complaint stays as it is.
+  const own = { _id: req.query.id, user: account.id, status: { $ne: 'resolved' } };
   if (req.method === 'DELETE') {
     const row = await Complaint.findOneAndDelete(own).lean();
     if (!row) return missing();

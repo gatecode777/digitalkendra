@@ -4,7 +4,6 @@ export const site = {
   tagline: 'Printing, form filling and online application help in one place',
   phone: '9785362360',
   whatsapp: '919785362360',  // with country code
-  email: 'su9664470644@gmail.com',
   qrImage: '/qr.png',
   url: 'http://localhost:3000',  // change to your domain when the site is live
   whatsappGroup: 'https://wa.me/919785362360'  // paste your WhatsApp group invite link here

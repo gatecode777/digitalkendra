@@ -3,21 +3,20 @@ import AdminLayout, { useAccount, useAdminNote } from '../../../components/Admin
 import Icon from '../../../components/Icon';
 import RowActions from '../../../components/RowActions';
 import EditModal from '../../../components/EditModal';
+import Modal from '../../../components/Modal';
 import { sendRow } from '../../../lib/sendRow';
+import { withdrawalFields as editFields } from '../../../lib/withdrawalFields';
 
-const editFields = [
-  { key: 'amount', label: 'Amount', required: true, type: 'number', min: 1 },
-  { key: 'method', label: 'Withdraw Method', required: true, options: ['UPI', 'Bank Transfer'] }
-];
-
-// A user can change their own request until the admin has handled it.
-function ActionCell({ row, onEdit, onDelete }) {
-  if (useAccount().admin) return null;
-  return <td>{row.status === 'pending' ? <RowActions onEdit={onEdit} onDelete={onDelete} /> : '-'}</td>;
-}
-
-function ActionHead() {
-  return useAccount().admin ? null : <th>Action</th>;
+// Edit and Delete work for whoever made the request, until it is approved.
+function ActionCell({ row, onEdit, onDelete, onWithdraw }) {
+  const { admin } = useAccount();
+  return (
+    <td style={{ whiteSpace: 'nowrap' }}>
+      {/* The admin pays the user, then takes the amount out of the wallet. */}
+      {admin && row.status === 'pending' && <><button type="button" className="btn xs green" onClick={onWithdraw}>Withdraw</button>{' '}</>}
+      <RowActions onEdit={onEdit} onDelete={onDelete} disabled={!row.mine || row.status === 'approved'} />
+    </td>
+  );
 }
 
 function UidField() {
@@ -36,6 +35,7 @@ export default function BalanceWithdrawal() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [asking, setAsking] = useState(null);
 
   function load() {
     fetch('/api/withdrawals')
@@ -54,13 +54,14 @@ export default function BalanceWithdrawal() {
     const uid = data.get('uid');
     const amount = data.get('amount');
     const method = data.get('method');
-    if (!uid || !amount || !method) { setNote('Enter a User ID, amount and withdraw method.'); return; }
+    const upiOrAccountDetails = data.get('upiOrAccountDetails');
+    if (!uid || !amount || !method || !upiOrAccountDetails) { setNote('Enter a User ID, amount, withdraw method and UPI ID or bank details.'); return; }
     setBusy(true);
     try {
       const res = await fetch('/api/withdrawals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid, amount, method })
+        body: JSON.stringify({ uid, amount, method, upiOrAccountDetails })
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || 'Could not submit request.');
@@ -80,6 +81,15 @@ export default function BalanceWithdrawal() {
     setEditing(null);
     load();
     return '';
+  }
+
+  async function withdraw(row) {
+    setBusy(true);
+    const failed = await sendRow(`/api/withdrawals/${row._id}`, 'PATCH', { status: 'approved' });
+    setBusy(false);
+    setAsking(null);
+    setNote(failed || `₹${row.amount} withdrawn from ${row.user?.fullName}'s wallet.`);
+    load();
   }
 
   async function remove(row) {
@@ -106,6 +116,7 @@ export default function BalanceWithdrawal() {
                   <option value="Bank Transfer">Bank Transfer</option>
                 </select>
               </div>
+              <div className="a-field"><label>UPI ID / Bank Details *</label><input name="upiOrAccountDetails" autoComplete="off" placeholder="UPI ID, or account number and IFSC" required /></div>
             </div>
             <button type="submit" className="btn green" disabled={busy}><Icon name="send" size={15} /> {busy ? 'Submitting...' : 'Submit Request'}</button>
           </form>
@@ -115,17 +126,17 @@ export default function BalanceWithdrawal() {
           <div className="a-panel-head"><Icon name="rotate" /> Withdrawal History</div>
           <div className="a-table-wrap">
             <table className="a-table">
-              <thead><tr><th>User</th><th>Method</th><th>Details</th><th>Amount</th><th>Status</th><th>Date</th><ActionHead /></tr></thead>
+              <thead><tr><th>User</th><th>Method</th><th>Details</th><th>Amount</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
               <tbody>
-                {loading && <tr><td colSpan={6} className="a-empty">Loading...</td></tr>}
-                {!loading && rows.length === 0 && <tr><td colSpan={6} className="a-empty">No records found.</td></tr>}
+                {loading && <tr><td colSpan={7} className="a-empty">Loading...</td></tr>}
+                {!loading && rows.length === 0 && <tr><td colSpan={7} className="a-empty">No records found.</td></tr>}
                 {rows.map((r) => (
                   <tr key={r._id}>
                     <td>{r.user?.uid}</td>
                     <td>{r.method}</td><td>{r.upiOrAccountDetails}</td><td>₹{r.amount}</td>
                     <td><span className={`pill ${r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : 'wait'}`}>{r.status}</span></td>
                     <td>{new Date(r.createdAt).toLocaleString()}</td>
-                    <ActionCell row={r} onEdit={() => setEditing(r)} onDelete={() => remove(r)} />
+                    <ActionCell row={r} onEdit={() => setEditing(r)} onDelete={() => remove(r)} onWithdraw={() => setAsking(r)} />
                   </tr>
                 ))}
               </tbody>
@@ -134,6 +145,26 @@ export default function BalanceWithdrawal() {
         </div>
       </div>
       {editing && <EditModal title="Edit Withdrawal Request" fields={editFields} values={editing} onSave={save} onClose={() => setEditing(null)} />}
+      {asking && (
+        <Modal small onClose={() => setAsking(null)}>
+          <div className="alert">
+            <h2>Withdraw from this user?</h2>
+            <p><b>Name:</b> {asking.user?.fullName || '-'}<br />
+              <b>User ID:</b> {asking.user?.uid || '-'}<br />
+              <b>Mobile:</b> {asking.user?.phone || '-'}<br />
+              <b>Email:</b> {asking.user?.email || '-'}<br />
+              <b>Wallet Balance:</b> ₹{asking.user?.walletBalance ?? 0}<br />
+              <b>Amount:</b> ₹{asking.amount}<br />
+              <b>{asking.method}:</b> {asking.upiOrAccountDetails}<br />
+              <b>Date:</b> {new Date(asking.createdAt).toLocaleString()}</p>
+            <p>Send the money first. This takes ₹{asking.amount} out of the wallet.</p>
+            <div className="confirm-actions">
+              <button type="button" className="btn red" disabled={busy} onClick={() => withdraw(asking)}>{busy ? 'Withdrawing...' : 'Withdraw'}</button>
+              <button type="button" className="btn ghost" onClick={() => setAsking(null)}>Cancel</button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </AdminLayout>
   );
 }

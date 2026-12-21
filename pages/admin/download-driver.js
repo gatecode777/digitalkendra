@@ -1,4 +1,3 @@
-import { useRouter } from 'next/router';
 import AdminLayout, { useAdminNote } from '../../components/AdminLayout';
 import Icon from '../../components/Icon';
 
@@ -8,13 +7,11 @@ const drivers = [
   { title: 'Morpho L0 Driver', img: '/morpho.webp', bg: '#fef2f2', btn: 'Download Now' },
   { title: 'Morpho L1 Driver', img: '/morpho.webp', bg: '#fef2f2', btn: 'Download Now' },
   { title: 'Startek L0 Driver', img: '/startek.webp', bg: '#eef2f5', btn: 'Download Now' },
-  { title: 'Startek L1 Driver', img: '/startek.webp', bg: '#eef2f5', btn: 'Download Now' },
-  { title: 'Software Recharge', img: '/software%20recharge.png', bg: '#fff7ed', btn: 'Recharge Now', href: '/admin/software-recharge' }
+  { title: 'Startek L1 Driver', img: '/startek.webp', bg: '#eef2f5', btn: 'Download Now' }
 ];
 
 export default function DownloadDriverPage() {
   const note = useAdminNote();
-  const router = useRouter();
 
   return (
     <AdminLayout active="/admin/download-driver">
@@ -32,7 +29,7 @@ export default function DownloadDriverPage() {
                     ? <img src={d.img} alt={d.title} className="a-poster-img" />
                     : <Icon name={d.icon} size={48} style={{ color: d.color }} />}
                 </div>
-                <button type="button" className="btn xs navy" onClick={() => (d.href ? router.push(d.href) : note(`"${d.btn}" for ${d.title} is not wired up in this demo.`))}>{d.btn}</button>
+                <button type="button" className="btn xs navy" onClick={() => note(`"${d.btn}" for ${d.title} is not wired up in this demo.`)}>{d.btn}</button>
               </div>
             ))}
           </div>

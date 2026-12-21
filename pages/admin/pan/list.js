@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import PanPage from '../../../components/PanPage';
-import { useAccount } from '../../../components/AdminLayout';
 import RowActions from '../../../components/RowActions';
 import EditModal from '../../../components/EditModal';
 import { panModes, panTypes } from '../../../lib/panOptions';
 import { indianMobileProps } from '../../../lib/validation';
 import { sendRow } from '../../../lib/sendRow';
+import { useAccount } from '../../../components/AdminLayout';
+import { statusLabel, statusMoves, moveButton } from '../../../lib/requestStatus';
 
 const columns = ['#', 'Order ID', 'Mode', 'Type', 'Amount', 'Status', 'Applied On'];
 
@@ -15,9 +16,9 @@ const editFields = [
   { key: 'type', label: 'PAN Type', required: true, options: panTypes }
 ];
 
-// Inside PanPage, so it can read the account.
+// Inside PanPage, so that it knows whether the admin is looking.
 function Applications() {
-  const account = useAccount();
+  const { admin } = useAccount();
   const [editing, setEditing] = useState(null);
   const [rows, setRows] = useState([]);
   const [message, setMessage] = useState('Loading...');
@@ -29,7 +30,18 @@ function Applications() {
       .catch(() => setMessage('Could not load applications.'));
   }, []);
 
-  const headings = account.admin ? columns : [...columns, 'Action'];
+  const headings = [...(admin ? [...columns, 'User ID'] : columns), 'Action'];
+
+  const load = () => fetch('/api/pan')
+    .then((res) => (res.ok ? res.json() : Promise.reject()))
+    .then(setRows)
+    .catch(() => null);
+
+  async function mark(row, status) {
+    const failed = await sendRow(`/api/pan/${row._id}`, 'PATCH', { status });
+    if (failed) window.alert(failed);
+    load();
+  }
 
   async function openEdit(row) {
     // The list does not carry the mobile number, so fetch the whole application.
@@ -41,7 +53,7 @@ function Applications() {
   async function save(values) {
     const failed = await sendRow(`/api/pan/${editing._id}`, 'PATCH', values);
     if (failed) return failed;
-    setRows((list) => list.map((r) => (r._id === editing._id ? { ...r, mode: values.mode, type: values.type, status: 'pending' } : r)));
+    load();
     setEditing(null);
     return '';
   }
@@ -66,9 +78,15 @@ function Applications() {
             {rows.map((r, i) => (
               <tr key={r.orderId}>
                 <td>{i + 1}</td><td>{r.orderId}</td><td>{r.mode}</td><td>{r.type}</td><td>₹{r.amount}</td>
-                <td><span className="pill info">{r.status}</span></td>
+                <td><span className={`pill ${r.status === 'success' ? 'ok' : r.status === 'rejected' ? 'bad' : 'wait'}`}>{statusLabel[r.status]}</span></td>
                 <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
-                {!account.admin && <td><RowActions onEdit={() => openEdit(r)} onDelete={() => remove(r)} /></td>}
+                {admin && <td>{r.userId}</td>}
+                <td>
+                  <RowActions onEdit={() => openEdit(r)} onDelete={() => remove(r)} disabled={!r.mine || r.locked} />
+                  {admin && statusMoves[r.status].map((next) => (
+                    <span key={next}>{' '}<button type="button" className={`btn xs ${moveButton[next][0]}`} onClick={() => mark(r, next)}>{moveButton[next][1]}</button></span>
+                  ))}
+                </td>
               </tr>
             ))}
           </tbody>

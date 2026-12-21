@@ -1,21 +1,43 @@
 import { useEffect, useState } from 'react';
 import AdminLayout, { useAdminNote } from '../../../components/AdminLayout';
 import Icon from '../../../components/Icon';
+import RowActions from '../../../components/RowActions';
+import EditModal from '../../../components/EditModal';
+import { sendRow } from '../../../lib/sendRow';
+import { withdrawalFields } from '../../../lib/withdrawalFields';
 
 export default function Withdrawals() {
   const setNote = useAdminNote();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reply, setReply] = useState({});
+  const [editing, setEditing] = useState(null);
+
+  const load = () => fetch('/api/withdrawals')
+    .then((r) => r.json())
+    .then(setRows)
+    .catch(() => setNote('Could not load withdrawal requests.'))
+    .finally(() => setLoading(false));
 
   useEffect(() => {
-    fetch('/api/withdrawals')
-      .then((r) => r.json())
-      .then(setRows)
-      .catch(() => setNote('Could not load withdrawal requests.'))
-      .finally(() => setLoading(false));
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function save(values) {
+    const failed = await sendRow(`/api/withdrawals/${editing._id}`, 'PATCH', values);
+    if (failed) return failed;
+    setEditing(null);
+    load();
+    return '';
+  }
+
+  async function remove(row) {
+    if (!window.confirm(`Delete the ₹${row.amount} withdrawal request? This cannot be undone.`)) return;
+    const failed = await sendRow(`/api/withdrawals/${row._id}`, 'DELETE');
+    if (failed) setNote(failed);
+    load();
+  }
 
   async function act(id, status) {
     const res = await fetch(`/api/withdrawals/${id}`, {
@@ -23,9 +45,9 @@ export default function Withdrawals() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
     });
-    if (!res.ok) { setNote('Could not update this request.'); return; }
+    if (!res.ok) { setNote((await res.json().catch(() => null))?.error || 'Could not update this request.'); return; }
     const updated = await res.json();
-    setRows((list) => list.map((r) => (r._id === id ? updated : r)));
+    setRows((list) => list.map((r) => (r._id === id ? { ...updated, mine: r.mine } : r)));
     setNote(`Request marked ${status}.`);
   }
 
@@ -39,7 +61,7 @@ export default function Withdrawals() {
     });
     if (!res.ok) { setNote('Could not send reply.'); return; }
     const updated = await res.json();
-    setRows((list) => list.map((r) => (r._id === id ? updated : r)));
+    setRows((list) => list.map((r) => (r._id === id ? { ...updated, mine: r.mine } : r)));
     setNote('Reply successfully saved.');
   }
 
@@ -67,10 +89,15 @@ export default function Withdrawals() {
                         <button type="button" className="btn xs blue" onClick={() => sendReply(r._id)}>Send</button>
                       </div>
                     </td>
-                    <td style={{ display: 'flex', gap: 8 }}>
-                      <button type="button" className="btn xs green" onClick={() => act(r._id, 'approved')}>Approve</button>
-                      <button type="button" className="btn xs red" onClick={() => act(r._id, 'rejected')}>Reject</button>
-                    </td>
+                    <td><div className="row-actions">
+                      <RowActions onEdit={() => setEditing(r)} onDelete={() => remove(r)} disabled={!r.mine || r.status === 'approved'} />
+                      {r.status !== 'pending' ? null : (
+                        <>
+                          <button type="button" className="btn xs green" onClick={() => window.confirm(`Approve? ₹${r.amount} will be taken out of the wallet.`) && act(r._id, 'approved')}>Approve</button>
+                          <button type="button" className="btn xs red" onClick={() => act(r._id, 'rejected')}>Reject</button>
+                        </>
+                      )}
+                    </div></td>
                   </tr>
                 ))}
               </tbody>
@@ -78,6 +105,7 @@ export default function Withdrawals() {
           </div>
         </div>
       </div>
+      {editing && <EditModal title="Edit Withdrawal Request" fields={withdrawalFields} values={editing} onSave={save} onClose={() => setEditing(null)} />}
     </AdminLayout>
   );
 }

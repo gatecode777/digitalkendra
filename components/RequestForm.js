@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/router';
 import Icon from './Icon';
 import { fieldsFor } from '../lib/requestFields';
 import { listHref } from '../lib/serviceActions';
@@ -44,9 +43,9 @@ function Field({ field }) {
 
 // Saves the typed details, then the chosen files where the form keeps them.
 export default function RequestForm({ service, info, onCancel }) {
-  const router = useRouter();
   const [done, setDone] = useState('');
   const [error, setError] = useState('');
+  const [needFund, setNeedFund] = useState(false);
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState('');
   const [price, setPrice] = useState(0);
@@ -73,6 +72,7 @@ export default function RequestForm({ service, info, onCancel }) {
     const large = files.map(([, file]) => tooBig(file)).find(Boolean);
     setDone('');
     setError(large || '');
+    setNeedFund(false);
     if (large) return;
     setBusy(true);
     const res = await fetch('/api/requests', {
@@ -81,19 +81,17 @@ export default function RequestForm({ service, info, onCancel }) {
       body: JSON.stringify({ service, values })
     }).catch(() => null);
     const body = await res?.json().catch(() => null);
-    if (!res?.ok) { setBusy(false); setError(body?.error || 'Could not save. Please try again.'); return; }
+    if (!res?.ok) { setBusy(false); setNeedFund(Boolean(body?.addFund)); setError(body?.error || 'Could not save. Please try again.'); return; }
     const failed = await uploadFiles(body.id, files);
     setBusy(false);
     form.reset();
     setState('');
     setDone(body.orderId);
     if (failed) setError(`${failed} The request is saved: add the file with Edit in View requests.`);
-    // Paid applications go to the QR code. A failed upload stays here so the message can be read.
-    else if (info.pay) router.push({ pathname: '/payment', query: { for: 'service', service, amount: values.amount } });
   }
 
   return (
-    <form className="a-pan-card" autoComplete="off" onSubmit={submit} onChange={() => { setDone(''); setError(''); }}>
+    <form className="a-pan-card" autoComplete="off" onSubmit={submit} onChange={() => { setDone(''); setError(''); setNeedFund(false); }}>
       <h2 className="a-pan-title">{service}{info.kind === 'bank' && ' Account Opening'}</h2>
       <Link href={listHref(service)} className="a-pan-back">View requests →</Link>
       {info.official && (
@@ -102,7 +100,8 @@ export default function RequestForm({ service, info, onCancel }) {
           <a href={info.official} target="_blank" rel="noopener noreferrer">official NHA portal</a>.
         </p>
       )}
-      {price > 0 && <p className="a-pan-error">Charge: ₹{price}{info.kind === 'device' ? ' per device' : ' per customer'}</p>}
+      {price > 0 && <p className="a-pan-error">Charge: ₹{price}{info.kind === 'device' ? ' per device' : ' per customer'}, paid from your wallet.</p>}
+      {info.pay && <p className="a-pan-error">The amount you enter is paid from your wallet.</p>}
       {stateFirst && (
         <div className="a-field">
           <label htmlFor="state">State <span className="a-req">*</span></label>
@@ -140,6 +139,7 @@ export default function RequestForm({ service, info, onCancel }) {
         </div>
       )}
       {error && <p className="a-pan-error" role="alert">{error}</p>}
+      {needFund && <Link href="/admin/add-fund" className="btn block">Add Fund</Link>}
       {info.kind === 'bank' ? (
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, borderTop: '1px solid #e5e7eb', paddingTop: 16 }}>
           {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
@@ -147,7 +147,7 @@ export default function RequestForm({ service, info, onCancel }) {
         </div>
       ) : (
         <>
-          <button type="submit" className="btn block" disabled={busy}>{busy ? 'Saving...' : info.pay ? 'Submit & Pay' : 'Submit'}</button>
+          <button type="submit" className="btn block" disabled={busy}>{busy ? 'Saving...' : 'Submit'}</button>
           {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
         </>
       )}
