@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import AdminLayout, { useAdminNote } from '../../../components/AdminLayout';
 import Icon from '../../../components/Icon';
 
-const purposeLabel = { wallet: 'Wallet top-up', software: 'Software recharge', activation: 'Service activation', service: 'Service application', registration: 'New registration' };
+const purposeLabel = { wallet: 'Wallet top-up', software: 'Software recharge', activation: 'Service activation', service: 'Service application', registration: 'New registration', location: 'Location verification' };
 
 function History() {
   const note = useAdminNote();
@@ -44,7 +44,7 @@ function History() {
             {found?.map((r, i) => (
               <tr key={r._id}>
                 <td>{i + 1}</td><td>{r.user?.fullName || 'ADMIN'}</td><td>{r.user?.phone || '-'}</td><td>{r.user?.email || '-'}</td>
-                <td>₹{r.amount}</td><td>{r.orderId}</td><td>{r.utr || '-'}</td><td>{r.screenshot?.mime ? <a href={`/api/payments/${r._id}`} target="_blank" rel="noreferrer">View</a> : '-'}</td><td>{purposeLabel[r.purpose]}</td>
+                <td>₹{r.amount}</td><td>{r.orderId}</td><td>{r.utr || '-'}</td><td>{r.screenshot?.mime ? <a href={`/api/payments/${r._id}`} target="_blank" rel="noreferrer">View Screenshot</a> : '-'}</td><td>{purposeLabel[r.purpose]}</td>
                 <td><span className={`pill ${r.status === 'success' ? 'ok' : r.status === 'rejected' ? 'bad' : 'wait'}`}>{r.status}</span></td>
                 <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
                 <td>

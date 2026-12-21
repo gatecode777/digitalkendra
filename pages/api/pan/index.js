@@ -1,15 +1,15 @@
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
 import PanApplication from '../../../models/PanApplication';
-import User from '../../../models/User';
+import '../../../models/User';
 import { notify } from '../../../lib/notify';
-import { panModes, panTypes } from '../../../lib/panOptions';
+import { cleanValues } from '../../../lib/requestValues';
 import { panCharge } from '../../../lib/charges';
-import { creditWallet, debitWallet } from '../../../lib/credit';
-import { lowBalance } from '../../../lib/refund';
+import { newOrderId, newPayment } from '../../../lib/payments';
+import { paymentFields, paymentsFor } from '../../../lib/servicePayments';
 import { madeByMe } from '../../../lib/owner';
 
-// Mobile numbers are not sent back: neither the list nor the status page shows them.
+// The status page shows only these; the list shows every detail.
 const FIELDS = '_id orderId mode type amount status createdAt';
 
 export default async function handler(req, res) {
@@ -29,33 +29,30 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     const { orderId } = req.query;
     if (orderId === undefined) {
-      const rows = await PanApplication.find(own).select(`${FIELDS} user`).populate('user', 'uid').sort({ createdAt: -1 }).limit(200).lean();
-      return res.status(200).json(rows.map(({ user, ...row }) => ({ ...row, mine: madeByMe(account, { user }), userId: user?.uid || 'ADMIN', locked: !account.admin && row.status === 'success' })));
+      const rows = await PanApplication.find(own).populate('user', 'uid').sort({ createdAt: -1 }).limit(200).lean();
+      const payments = await paymentsFor(rows.map((r) => r.orderId));
+      return res.status(200).json(rows.map(({ user, ...row }) => ({
+        ...row,
+        mine: madeByMe(account, { user }),
+        userId: user?.uid || 'ADMIN',
+        locked: row.status === 'success' || payments.get(row.orderId)?.status === 'success',
+        ...paymentFields(payments.get(row.orderId))
+      })));
     }
     const row = await PanApplication.findOne({ ...own, orderId: String(orderId) }).select(FIELDS).lean();
     if (!row) return res.status(404).json({ error: 'No application found with that Order ID.' });
     return res.status(200).json(row);
   }
 
-  const { mobile, mode, type } = req.body || {};
-  if (!/^[6-9]\d{9}$/.test(mobile)) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number.' });
-  if (!panModes.includes(mode) || !panTypes.includes(type)) return res.status(400).json({ error: 'Select the PAN mode and type.' });
+  const { values, error } = cleanValues('PAN application', 'assist', req.body);
+  if (error) return res.status(400).json({ error });
 
   // The charge comes from Website Setting > Services Price Setup, never from the browser.
   const amount = await panCharge();
-  const orderId = `${Date.now()}${Math.floor(10 + Math.random() * 90)}`;
-  // A user pays from the wallet. Without enough balance nothing is saved. The admin has no wallet.
-  const charged = !account.admin;
-  if (charged && !(await debitWallet(account.id, amount, `PAN application (Order ${orderId})`))) {
-    const me = await User.findById(account.id, 'walletBalance').lean();
-    return res.status(402).json({ error: lowBalance(amount, me.walletBalance), addFund: true });
-  }
-  try {
-    await PanApplication.create({ orderId, mobile, mode, type, amount, paid: charged ? amount : 0, user: account.id });
-  } catch (e) {
-    if (charged) await creditWallet({ _id: account.id }, amount, 'Refund: PAN application could not be saved');
-    throw e;
-  }
-  await notify(`PAN application saved (${type}). Order ID ${orderId}.`);
-  return res.status(201).json({ orderId });
+  const orderId = newOrderId();
+  await PanApplication.create({ ...values, orderId, amount, user: account.id });
+  // Paid by QR, not from the wallet. The application reaches the admin straight away.
+  const payment = await newPayment({ user: account.id, orderId, purpose: 'service', amount });
+  await notify(`PAN application saved (${values.type}). Order ID ${orderId}.`);
+  return res.status(201).json({ orderId, amount, ...payment });
 }

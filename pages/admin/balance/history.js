@@ -73,7 +73,7 @@ function History() {
                     <td>{r.user?.fullName || '-'}</td>
                     <td>{r.user?.uid || '-'}</td>
                     <td>{r.utr || '-'}</td>
-                    <td>{admin && r.screenshot?.mime ? <a href={`/api/payments/${r._id}`} target="_blank" rel="noreferrer">View</a> : '-'}</td>
+                    <td>{r.screenshot?.mime ? <a href={`/api/payments/${r._id}`} target="_blank" rel="noreferrer">View Screenshot</a> : '-'}</td>
                     <td>-</td>
                     <td><span className="pill info">₹{r.amount}</span></td>
                     <td>-</td>

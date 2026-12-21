@@ -5,6 +5,8 @@ import RowActions from './RowActions';
 import EditModal from './EditModal';
 import { sendRow } from '../lib/sendRow';
 import { findService } from '../lib/requestServices';
+import { aadhaarService } from '../lib/aadhaarService';
+import { driverGroup } from '../lib/driverService';
 import { fieldsFor } from '../lib/requestFields';
 import { keepsFiles, tooBig, uploadFiles } from '../lib/attachments';
 import { statusLabel, statusMoves, moveButton } from '../lib/requestStatus';
@@ -19,7 +21,19 @@ export default function RequestTable({ service, group, status }) {
   const [open, setOpen] = useState(null);
   const [editing, setEditing] = useState(null);
   const [version, setVersion] = useState(0);
-  const columns = ['#', 'Order ID', ...(service ? [] : ['Service']), 'Name', 'Mobile', 'Status', 'Amount', 'Added On', ...(account.admin ? ['Added By'] : []), 'Action'];
+  // The Aadhaar and driver lists show every detail, each in its own column. Aadhaar also has a second payment.
+  const twoStep = service === aadhaarService;
+  const driver = Boolean(service) && findService(service)?.group === driverGroup;
+  const full = twoStep || driver;
+  const extra = twoStep
+    ? [['Address', 'address'], ['District', 'district'], ['State', 'state'], ['PIN Code', 'pincode'], ['Remarks', 'remarks']]
+    : driver
+      ? [['Email', 'email'], ['District', 'district'], ['State', 'state'], ['PIN Code', 'pincode'], ['Operating System', 'os'], ['Quantity', 'quantity'], ['Serial Number', 'serial'], ['Remarks', 'remarks']]
+      : [];
+  const columns = ['#', 'Order ID', ...(service ? [] : ['Service']), 'Name', 'Mobile', ...extra.map(([label]) => label), 'Status', 'Amount',
+    'UTR Number', 'Screenshot',
+    ...(twoStep ? ['Location Fee', 'Location UTR', 'Location Screenshot'] : []),
+    'Added On', ...(account.admin ? ['Added By'] : []), 'Action'];
   const query = new URLSearchParams(Object.entries({ service, group, status }).filter(([, v]) => v)).toString();
 
   useEffect(() => {
@@ -32,6 +46,7 @@ export default function RequestTable({ service, group, status }) {
     return () => { live = false; };
   }, [query, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const link = (url, text = 'View Screenshot') => (url ? <a href={url} target="_blank" rel="noreferrer">{text}</a> : '-');
   async function mark(row, next) {
     const res = await fetch(`/api/requests/${row._id}`, {
       method: 'PATCH',
@@ -86,8 +101,21 @@ export default function RequestTable({ service, group, status }) {
               {!service && <td>{r.service}</td>}
               <td>{r.values.name || r.values.applicationNo || '-'}</td>
               <td>{r.values.mobile || '-'}</td>
+              {extra.map(([, key]) => <td key={key}>{r.values[key] || '-'}</td>)}
               <td><span className={`pill ${pill[r.status]}`}>{statusLabel[r.status]}</span></td>
               <td>₹{r.price}</td>
+              <td>{r.utr || '-'}</td>
+              {/* A list of many services keeps both of an Aadhaar entry's screenshots in this one column. */}
+              <td>{!twoStep && r.location?.screenshot
+                ? <>{link(r.screenshot, 'View Payment')}{' | '}{link(r.location.screenshot, 'View Location')}</>
+                : link(r.screenshot)}</td>
+              {twoStep && (
+                <>
+                  <td>{r.location?.fee ? `₹${r.location.fee}` : '-'}</td>
+                  <td>{r.location?.utr || '-'}</td>
+                  <td>{link(r.location?.screenshot)}</td>
+                </>
+              )}
               <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
               {account.admin && <td>{r.addedBy}</td>}
               <td>
@@ -104,7 +132,7 @@ export default function RequestTable({ service, group, status }) {
       {editing && (
         <EditModal
           title={`Edit ${editing.service}`}
-          fields={fieldsFor(editing.service, findService(editing.service)?.kind).filter((f) => (f.type !== 'file' || keepsFiles(editing.group)) && !(f.key === 'amount' && findService(editing.service)?.pay) && !(f.key === 'quantity' && findService(editing.service)?.kind === 'device'))}
+          fields={fieldsFor(editing.service, findService(editing.service)?.kind).filter((f) => (f.type !== 'file' || keepsFiles(editing.group)) && !(f.key === 'amount' && findService(editing.service)?.pay) && !(f.key === 'quantity' && (findService(editing.service)?.kind === 'device' || findService(editing.service)?.fixed)))}
           values={editing.values}
           onSave={save}
           onClose={() => setEditing(null)}

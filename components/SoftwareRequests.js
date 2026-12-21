@@ -38,7 +38,7 @@ export default function SoftwareRequests() {
     note(res?.ok ? `Recharge ${row.orderId} ${label[status].toLowerCase()}.` : body?.error || 'Could not change this request.');
   }
 
-  const columns = ['#', 'Name', 'User ID', 'Mobile', 'Amount', 'Order ID', 'UTR Number', ...(admin ? ['Screenshot'] : []), 'Status', 'Date', 'Action'];
+  const columns = ['#', 'Name', 'User ID', 'Mobile', 'Amount', 'Order ID', 'UTR Number', 'Screenshot', 'Status', 'Date', 'Action'];
 
   return (
     <div className="a-panel">
@@ -57,7 +57,7 @@ export default function SoftwareRequests() {
                 <td>₹{r.amount}</td>
                 <td>{r.orderId}</td>
                 <td>{r.utr || '-'}</td>
-                {admin && <td>{r.screenshot?.mime ? <a href={`/api/payments/${r._id}`} target="_blank" rel="noreferrer">View</a> : '-'}</td>}
+                <td>{r.screenshot?.mime ? <a href={`/api/payments/${r._id}`} target="_blank" rel="noreferrer">View Screenshot</a> : '-'}</td>
                 <td><span className={`pill ${pill[r.status]}`}>{label[r.status]}</span></td>
                 <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
                 <td>

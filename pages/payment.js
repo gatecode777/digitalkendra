@@ -3,9 +3,13 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { site, plans, activationFee } from '../config/site';
 import { readBase64, tooBig } from '../lib/attachments';
+import { findService } from '../lib/requestServices';
+import { listHref } from '../lib/serviceActions';
+import { driverGroup, driverListHref } from '../lib/driverService';
+import { locationFee } from '../lib/aadhaarService';
 
 // The payer's UTR number and screenshot, for the admin to check.
-function Proof({ order, orderKey, registering, back }) {
+function Proof({ order, orderKey, registering, request, back, onNext }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -26,7 +30,8 @@ function Proof({ order, orderKey, registering, back }) {
     const body = await res?.json().catch(() => null);
     setBusy(false);
     if (!res?.ok) { setError(body?.error || 'Could not send the details. Please try again.'); return; }
-    setDone(true);
+    if (onNext) onNext();
+    else setDone(true);
   }
 
   if (done) {
@@ -41,7 +46,7 @@ function Proof({ order, orderKey, registering, back }) {
   return (
     <form className="pay-proof" onSubmit={submit}>
       <h3>After paying, send the details</h3>
-      <p className="pay-must" role="note"><b>Important:</b> {registering ? 'your registration reaches the admin only after you submit the UTR number and payment screenshot. Until then you cannot log in.' : 'your request reaches the admin only after you submit the UTR number and payment screenshot.'}</p>
+      <p className="pay-must" role="note"><b>Important:</b> {registering ? 'your registration reaches the admin only after you submit the UTR number and payment screenshot. Until then you cannot log in.' : request ? 'submit the UTR number and payment screenshot now. Without them the admin cannot confirm your payment.' : 'your request reaches the admin only after you submit the UTR number and payment screenshot.'}</p>
       <div className="a-field">
         <label htmlFor="utr">UTR Number <span className="a-req">*</span></label>
         <input id="utr" name="utr" required autoComplete="off" minLength={12} maxLength={22} pattern="[A-Za-z0-9]{12,22}" title="12 to 22 letters or digits" placeholder="UTR / Transaction number" />
@@ -58,7 +63,8 @@ function Proof({ order, orderKey, registering, back }) {
 }
 
 export default function Payment() {
-  const { query, isReady } = useRouter();
+  const router = useRouter();
+  const { query, isReady } = router;
   const plan = plans.find((p) => p.id === query.plan);
   const [left, setLeft] = useState(300);
 
@@ -66,15 +72,23 @@ export default function Payment() {
     const timer = setInterval(() => setLeft((s) => Math.max(s - 1, 0)), 1000);
     return () => clearInterval(timer);
   }, []);
+  // A new step gets a fresh session time.
+  useEffect(() => { setLeft(300); }, [query.order]);
 
   if (!isReady) return null;
 
   // Software Recharge, Add Fund and Service Activation send an amount instead of a registration plan.
   const wallet = query.for === 'wallet';
   const activation = query.for === 'activation';
-  const sent = activation ? activationFee : Number(query.amount) || 0;
+  // The application forms, PAN included.
+  const pan = query.for === 'service' && query.service === 'PAN application';
+  const service = query.for === 'service' && (pan || findService(String(query.service))) ? String(query.service) : '';
+  // Aadhaar Service is paid in two steps: the application, then location verification.
+  const info = service && !pan ? findService(service) : null;
+  const step = info?.locationFee ? (query.step === '2' ? 2 : 1) : 0;
+  const sent = activation ? activationFee : step === 2 ? locationFee : Number(query.amount) || 0;
   const recharge = sent >= (wallet ? 600 : 1) ? sent : 0;
-  const back = activation ? '/admin/activate' : wallet ? '/admin/add-fund' : recharge ? '/admin/software-recharge' : '/login';
+  const back = pan ? '/admin/pan/list' : step ? '/admin/aadhaar/list' : info?.group === driverGroup ? driverListHref(service) : service ? listHref(service) : activation ? '/admin/activate' : wallet ? '/admin/add-fund' : recharge ? '/admin/software-recharge' : '/login';
 
   if (wallet && !recharge) {
     return (
@@ -119,11 +133,12 @@ export default function Payment() {
       <div className="pay-card with-proof">
         <div className="pay-head">
           <img src="/logo.svg" alt="" width="48" height="48" />
-          <div><small>Paying to</small><strong>{site.name}</strong><small>{(activation ? 'Service Activation' : wallet ? 'Wallet top-up' : recharge ? 'Software Recharge' : `${plan.label} plan`)}</small></div>
+          <div><small>Paying to</small><strong>{site.name}</strong><small>{service || (activation ? 'Service Activation' : wallet ? 'Wallet top-up' : recharge ? 'Software Recharge' : `${plan.label} plan`)}</small></div>
           <Link href={back} className="pay-close" aria-label="Close">✕</Link>
         </div>
 
         <div className="pay-amount">
+          {step > 0 && <p style={{ fontWeight: 700, marginBottom: 8 }}>Step {step} of 2: {step === 1 ? 'Application fee' : 'Location verification'}</p>}
           <small>AMOUNT TO PAY</small>
           <b>{amount}</b>
           <span className="timer">
@@ -133,6 +148,7 @@ export default function Payment() {
 
         <div className="pay-columns">
           <div className="pay-body">
+            {step === 1 && <p className="pay-must" role="note"><b>Note:</b> after this payment you also need to do location verification for this service. It has a separate payment of ₹{locationFee}.</p>}
             {left ? (
               <>
                 <img className="qr" src={site.qrImage} alt="Payment QR code" />
@@ -143,7 +159,17 @@ export default function Payment() {
             )}
           </div>
           {/* Stays when the timer ends: the payer may already have paid. */}
-          <Proof order={order} orderKey={orderKey} registering={Boolean(plan && !recharge)} back={back} />
+          <Proof
+            key={order}
+            order={order}
+            orderKey={orderKey}
+            registering={Boolean(plan && !recharge)}
+            request={Boolean(service)}
+            back={back}
+            onNext={step === 1 && query.order2
+              ? () => router.replace({ pathname: '/payment', query: { for: 'service', service, step: '2', order: query.order2, key: query.key2 } })
+              : undefined}
+          />
         </div>
       </div>
     </div>

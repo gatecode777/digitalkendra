@@ -24,7 +24,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'DELETE') {
     const made = await ServiceRequest.findById(file.request, 'user status orderId').lean();
-    if (made && !account.admin && (made.status === 'success' || (await Recharge.exists({ orderId: made.orderId, purpose: 'service', status: 'success' })))) {
+    if (made && (made.status === 'success' || (await Recharge.exists({ orderId: made.orderId, purpose: 'service', status: 'success' })))) {
       return res.status(409).json({ error: approvedMessage });
     }
     if (made && !madeByMe(account, made)) return res.status(403).json({ error: 'Only the person who made this request can delete its files.' });

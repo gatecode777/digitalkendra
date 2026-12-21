@@ -107,7 +107,7 @@ export default function UserList() {
                     <td><span className={`pill ${u.role === 'operator' ? 'info' : 'violet'}`}>{roleLabel[u.role] || u.role}</span></td>
                     <td><span className={`pill ${statusLook[u.status][0]}`}>{statusLook[u.status][1]}</span></td>
                     <td>{u.payment?.utr || '-'}</td>
-                    <td className="no-print">{u.payment?.hasScreenshot ? <a href={`/api/payments/${u.payment.id}`} target="_blank" rel="noreferrer">View</a> : '-'}</td>
+                    <td className="no-print">{u.payment?.hasScreenshot ? <a href={`/api/payments/${u.payment.id}`} target="_blank" rel="noreferrer">View Screenshot</a> : '-'}</td>
                     <td className="no-print"><button type="button" data-toggle="" className={`btn xs ${u.status === 'active' ? 'red' : 'green'}`} onClick={() => setAsking(u)}>{statusLook[u.status][2]}</button></td>
                     <td className="no-print">
                       <div className="row-actions">

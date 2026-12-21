@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import Icon from './Icon';
 import { fieldsFor } from '../lib/requestFields';
 import { listHref } from '../lib/serviceActions';
+import { driverGroup, driverListHref } from '../lib/driverService';
+import { aadhaarChoices } from '../lib/aadhaarService';
 import { keepsFiles, tooBig, uploadFiles } from '../lib/attachments';
 
-function Field({ field }) {
+export function Field({ field }) {
   const { key, label, options, multiline, radio, full, ...props } = field;
   const span = full ? { gridColumn: '1 / -1' } : undefined;
   const star = props.required && <span className="a-req">*</span>;
@@ -43,12 +46,17 @@ function Field({ field }) {
 
 // Saves the typed details, then the chosen files where the form keeps them.
 export default function RequestForm({ service, info, onCancel }) {
+  const router = useRouter();
   const [done, setDone] = useState('');
   const [error, setError] = useState('');
-  const [needFund, setNeedFund] = useState(false);
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState('');
   const [price, setPrice] = useState(0);
+  const [quantity, setQuantity] = useState('1');
+  // Aadhaar Service and drivers show what will be paid: a fixed price, times the quantity for drivers.
+  const fixedPrice = Boolean(info.fixed || info.locationFee);
+  const count = info.fixed ? Number(quantity) : 1;
+  const total = Number.isInteger(count) && count >= 1 && count <= 20 ? info.price * count : '';
   const storeFiles = keepsFiles(info.group);
 
   useEffect(() => {
@@ -72,7 +80,6 @@ export default function RequestForm({ service, info, onCancel }) {
     const large = files.map(([, file]) => tooBig(file)).find(Boolean);
     setDone('');
     setError(large || '');
-    setNeedFund(false);
     if (large) return;
     setBusy(true);
     const res = await fetch('/api/requests', {
@@ -81,27 +88,35 @@ export default function RequestForm({ service, info, onCancel }) {
       body: JSON.stringify({ service, values })
     }).catch(() => null);
     const body = await res?.json().catch(() => null);
-    if (!res?.ok) { setBusy(false); setNeedFund(Boolean(body?.addFund)); setError(body?.error || 'Could not save. Please try again.'); return; }
+    if (!res?.ok) { setBusy(false); setError(body?.error || 'Could not save. Please try again.'); return; }
     const failed = await uploadFiles(body.id, files);
     setBusy(false);
     form.reset();
+    setQuantity('1');
     setState('');
     setDone(body.orderId);
     if (failed) setError(`${failed} The request is saved: add the file with Edit in View requests.`);
+    // On to the QR code. A failed upload stays here so the message can be read.
+    else {
+      // Two-step services carry the second payment along to the QR screen.
+      const next = body.next ? { order2: body.next.order, key2: body.next.key } : {};
+      router.push({ pathname: '/payment', query: { for: 'service', service, amount: body.amount, order: body.order, key: body.key, ...next } });
+    }
   }
 
   return (
-    <form className="a-pan-card" autoComplete="off" onSubmit={submit} onChange={() => { setDone(''); setError(''); setNeedFund(false); }}>
+    <form className="a-pan-card" autoComplete="off" onSubmit={submit} onChange={(e) => { setDone(''); setError(''); if (e.target.name === 'quantity') setQuantity(e.target.value); }}>
       <h2 className="a-pan-title">{service}{info.kind === 'bank' && ' Account Opening'}</h2>
-      <Link href={listHref(service)} className="a-pan-back">View requests →</Link>
+      <Link href={info.locationFee ? '/admin/aadhaar/list' : info.group === driverGroup ? driverListHref(service) : listHref(service)} className="a-pan-back">View requests →</Link>
+      {info.locationFee && <p style={{ fontWeight: 700 }}>{aadhaarChoices.join('  •  ')}</p>}
       {info.official && (
         <p style={{ fontSize: 14 }}>
           Verification and member changes are done by the person on the{' '}
           <a href={info.official} target="_blank" rel="noopener noreferrer">official NHA portal</a>.
         </p>
       )}
-      {price > 0 && <p className="a-pan-error">Charge: ₹{price}{info.kind === 'device' ? ' per device' : ' per customer'}, paid from your wallet.</p>}
-      {info.pay && <p className="a-pan-error">The amount you enter is paid from your wallet.</p>}
+      {price > 0 && !fixedPrice && <p className="a-pan-error">Charge: ₹{price}{info.kind === 'device' ? ' per device' : ' per customer'}, paid by QR code after you submit.</p>}
+      {info.pay && <p className="a-pan-error">You pay the amount you enter by QR code after you submit.</p>}
       {stateFirst && (
         <div className="a-field">
           <label htmlFor="state">State <span className="a-req">*</span></label>
@@ -114,17 +129,14 @@ export default function RequestForm({ service, info, onCancel }) {
       {open && (
       <>
       <div className="a-form-grid">
-        {fields.map((field) => <Field key={field.key} field={field} />)}
+        {fields.map((field) => <Field key={field.key} field={info.fixed && field.key === 'quantity' ? { ...field, defaultValue: 1 } : field} />)}
+        {fixedPrice && (
+          <div className="a-field">
+            <label htmlFor="pay-total">Amount (₹)</label>
+            <input id="pay-total" value={total} readOnly />
+          </div>
+        )}
       </div>
-      {info.group === 'Aadhaar via Finger' && (
-        // Picture only: no scanner is connected and no fingerprint is read or stored.
-        <div style={{ alignSelf: 'center', textAlign: 'center', border: '1px dashed #2563eb', borderRadius: 12, padding: '18px 24px' }}>
-          <img src="/fingerprint.svg" alt="Fingerprint" width="110" height="143" />
-          <p style={{ margin: '8px 0 0', fontSize: 13, color: '#64748b' }}>
-            Fingerprint is taken in person on the Aadhaar centre's authorised device.
-          </p>
-        </div>
-      )}
       {fields.some((field) => field.type === 'file') && (
         <p style={{ fontSize: 13, color: '#64748b' }}>
           {storeFiles ? 'PDF, JPG or PNG, up to 2 MB each.' : 'Files for Aadhaar forms are not uploaded. Keep the documents with you.'}
@@ -139,7 +151,6 @@ export default function RequestForm({ service, info, onCancel }) {
         </div>
       )}
       {error && <p className="a-pan-error" role="alert">{error}</p>}
-      {needFund && <Link href="/admin/add-fund" className="btn block">Add Fund</Link>}
       {info.kind === 'bank' ? (
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, borderTop: '1px solid #e5e7eb', paddingTop: 16 }}>
           {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
@@ -147,7 +158,7 @@ export default function RequestForm({ service, info, onCancel }) {
         </div>
       ) : (
         <>
-          <button type="submit" className="btn block" disabled={busy}>{busy ? 'Saving...' : 'Submit'}</button>
+          <button type="submit" className="btn block" disabled={busy}>{busy ? 'Saving...' : info.locationFee || info.fixed ? 'Apply' : 'Submit & Pay'}</button>
           {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
         </>
       )}

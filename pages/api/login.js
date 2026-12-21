@@ -49,6 +49,6 @@ export default async function handler(req, res) {
   if (user.status === 'pending') return waiting(res, user);
   if (user.status !== 'active') return res.status(403).json({ error: 'Your account is blocked. Please contact the admin.' });
 
-  startSession(res, String(user._id), user.passwordHash);
+  startSession(res, String(user._id), user.passwordHash, user.role === 'admin');
   return res.status(200).json({ ok: true });
 }
