@@ -32,7 +32,7 @@ export default function PanStatus() {
         {error && <p className="a-pan-error" role="status">{error}</p>}
         {row && (
           <p className="a-pan-ok" role="status">
-            Status: <b>{row.status}</b><br />{row.type}, {row.mode}, ₹{row.amount}<br />Applied on {new Date(row.createdAt).toLocaleString('en-IN')}
+            Status: <b>{{ pending: 'Pending', success: 'Complete', rejected: 'Rejected' }[row.status]}</b><br />{row.type}, {row.mode}, ₹{row.amount}<br />Applied on {new Date(row.createdAt).toLocaleString('en-IN')}
           </p>
         )}
       </form>

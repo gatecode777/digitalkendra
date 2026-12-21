@@ -6,7 +6,8 @@ const WithdrawalRequestSchema = new mongoose.Schema({
   method: { type: String, required: true },
   upiOrAccountDetails: { type: String },
   status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
-  adminReply: { type: String }
+  adminReply: { type: String },
+  byAdmin: { type: Boolean, default: false }
 }, { timestamps: true });
 
 export default mongoose.models.WithdrawalRequest || mongoose.model('WithdrawalRequest', WithdrawalRequestSchema);

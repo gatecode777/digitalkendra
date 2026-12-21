@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import Icon from '../components/Icon';
 import AdminLayout, { useAccount } from '../components/AdminLayout';
 import { site } from '../config/site';
@@ -31,11 +32,34 @@ function WalletCard() {
   );
 }
 
+// Admin only: payments that have a UTR number and still need checking.
+function VerifyCard() {
+  const account = useAccount();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!account.admin) return;
+    fetch('/api/recharges')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows) => setCount(rows.filter((r) => r.status === 'pending' && r.utr).length))
+      .catch(() => null);
+  }, [account.admin]);
+
+  if (!account.admin) return null;
+  return (
+    <div className="dash-card">
+      <div className="dash-icon"><Icon name="shield" size={30} /></div>
+      <h4>Payments to Verify: {count}</h4>
+      <Link href="/admin/users/recharge-history" className="btn small">Check Now</Link>
+    </div>
+  );
+}
+
 export default function Admin() {
   return (
     <AdminLayout active="/admin">
       <div className="a-grid">
         <WalletCard />
+        <VerifyCard />
 
         {cards.map((c) => (
           <div className="dash-card" key={c.title}>

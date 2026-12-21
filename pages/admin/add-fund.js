@@ -29,9 +29,9 @@ export default function AddFund() {
 
   async function submit(e) {
     e.preventDefault();
-    const failed = await startPayment('wallet', amount);
+    const { error: failed, order, key } = await startPayment('wallet', amount);
     if (failed) { setError(failed); return; }
-    router.push({ pathname: '/payment', query: { amount, for: 'wallet' } });
+    router.push({ pathname: '/payment', query: { amount, for: 'wallet', order, key } });
   }
 
   return (

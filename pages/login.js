@@ -41,6 +41,8 @@ export default function Login() {
       return;
     }
     const body = await res?.json().catch(() => null);
+    // Registered but not paid yet: back to the QR screen.
+    if (body?.pay) { router.push({ pathname: '/payment', query: body.pay }); return; }
     setMessage(body?.error || 'Could not log in. Please try again.');
   }
 
@@ -53,7 +55,8 @@ export default function Login() {
       body: JSON.stringify(form)
     }).catch(() => null);
     if (res?.ok) {
-      router.push({ pathname: '/payment', query: { plan: form.role } });
+      const { order, key } = await res.json();
+      router.push({ pathname: '/payment', query: { plan: form.role, order, key } });
       return;
     }
     const body = await res?.json().catch(() => null);

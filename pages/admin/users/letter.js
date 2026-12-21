@@ -25,7 +25,7 @@ export default function ApprovalLetter() {
         <div className="a-pan narrow">
           <Link href="/admin/users/list" className="a-pan-back no-print">← Back</Link>
           {failed && <p>Could not load this user.</p>}
-          {user && user.status !== 'active' && <p className="a-pan-error">This account is blocked, so no letter can be printed.</p>}
+          {user && user.status !== 'active' && <p className="a-pan-error">This account is not active, so no letter can be printed.</p>}
           {user?.status === 'active' && (
             <>
               <div className="a-pan-card">

@@ -10,8 +10,9 @@ export default async function handler(req, res) {
   await connectDB();
 
   if (req.method === 'GET') {
-    const rows = await WithdrawalRequest.find(account.admin ? {} : { user: account.id }).populate('user', 'uid fullName').sort({ createdAt: -1 }).lean();
-    return res.status(200).json(rows);
+    const rows = await WithdrawalRequest.find(account.admin ? {} : { user: account.id }).populate('user', 'uid fullName phone email walletBalance').sort({ createdAt: -1 }).lean();
+    // mine: made by whoever is looking, so they may edit or delete it.
+    return res.status(200).json(rows.map((r) => ({ ...r, mine: Boolean(r.byAdmin) === Boolean(account.admin) })));
   }
 
   if (req.method === 'POST') {
@@ -19,16 +20,19 @@ export default async function handler(req, res) {
     // A user can only ask for their own wallet.
     const uid = account.admin ? String(req.body.uid || '') : account.uid;
     const amt = Number(amount);
-    if (!uid || !amt || amt <= 0 || !method) return res.status(400).json({ error: 'Enter a valid User ID, amount and method.' });
+    const details = String(upiOrAccountDetails || '').trim();
+    if (!uid || !amt || amt <= 0 || !method || !details) return res.status(400).json({ error: 'Enter a valid User ID, amount, method and UPI ID or bank details.' });
 
     const user = await User.findOne({ uid });
     if (!user) return res.status(404).json({ error: `No user found with ID ${uid}.` });
 
+    if (amt > user.walletBalance) return res.status(400).json({ error: `The wallet balance is only ₹${user.walletBalance}.` });
+
     const row = await WithdrawalRequest.create({
-      user: user._id, amount: amt, method,
-      upiOrAccountDetails: upiOrAccountDetails || (method === 'UPI' ? `${uid.toLowerCase()}@upi` : 'Bank account on file')
+      user: user._id, amount: amt, method, byAdmin: Boolean(account.admin),
+      upiOrAccountDetails: details
     });
-    const populated = await row.populate('user', 'uid fullName');
+    const populated = await row.populate('user', 'uid fullName phone email walletBalance');
     await notify(`Withdrawal request of ₹${amt} from ${uid}.`);
     return res.status(201).json(populated);
   }

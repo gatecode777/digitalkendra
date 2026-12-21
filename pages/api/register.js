@@ -1,8 +1,9 @@
 import { connectDB } from '../../lib/mongodb';
 import { hashPassword } from '../../lib/hash';
-import { notify } from '../../lib/notify';
 import User from '../../models/User';
 import { isEmail, isMobile } from '../../lib/validation';
+import { newPayment } from '../../lib/payments';
+import { plans } from '../../config/site';
 
 const roles = { operator: 'operator', distributor: 'distributor', master: 'master_distributor' };
 const newUid = () => 'UID' + String(Math.floor(10000 + Math.random() * 90000));
@@ -24,13 +25,14 @@ export default async function handler(req, res) {
 
   await connectDB();
   if (await User.findOne({ $or: [{ email }, { phone }] }).collation({ locale: 'en', strength: 2 })) {
-    return res.status(409).json({ error: 'That email or phone is already registered.' });
+    return res.status(409).json({ error: 'That email or phone is already registered. If you have not finished paying, log in to continue.' });
   }
 
   let uid = /^UID\d{5}$/.test(text('userId')) ? text('userId') : newUid();
   while (await User.exists({ uid })) uid = newUid();
 
-  await User.create({ uid, fullName, email, phone, role, passwordHash: hashPassword(password), createdBy: 'SELF' });
-  await notify(`New registration: ${fullName} (${uid}).`);
-  return res.status(201).json({ ok: true, uid });
+  // Waits until the admin has checked the payment and pressed Activate.
+  const user = await User.create({ uid, fullName, email, phone, role, status: 'pending', passwordHash: hashPassword(password), createdBy: 'SELF' });
+  const payment = await newPayment({ user: user._id, purpose: 'registration', amount: plans.find((p) => p.id === text('role')).price });
+  return res.status(201).json({ ok: true, uid, ...payment });
 }

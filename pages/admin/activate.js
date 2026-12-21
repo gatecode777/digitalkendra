@@ -9,9 +9,9 @@ export default function Activate() {
 
   async function addMoney(e) {
     e.preventDefault();
-    const failed = await startPayment('activation', activationFee);
-    if (failed) { window.alert(failed); return; }
-    router.push({ pathname: '/payment', query: { amount: activationFee, for: 'activation' } });
+    const { error, order, key } = await startPayment('activation', activationFee);
+    if (error) { window.alert(error); return; }
+    router.push({ pathname: '/payment', query: { amount: activationFee, for: 'activation', order, key } });
   }
 
   return (

@@ -1,6 +1,7 @@
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
 import User from '../../../models/User';
+import Recharge from '../../../models/Recharge';
 import { isEmail, isMobile } from '../../../lib/validation';
 import { hashPassword } from '../../../lib/hash';
 import { notify } from '../../../lib/notify';
@@ -15,7 +16,14 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const users = await User.find().select('-passwordHash').sort({ createdAt: -1 }).lean();
-    return res.status(200).json(users);
+    // Each self-registered user's payment, without the screenshot itself.
+    const payments = await Recharge.find({ purpose: 'registration', user: { $in: users.map((u) => u._id) } }, 'user amount status utr screenshot.mime').lean();
+    const list = users.map((u) => {
+      const p = payments.find((row) => String(row.user) === String(u._id));
+      return p ? { ...u, payment: { id: p._id, amount: p.amount, status: p.status, utr: p.utr, hasScreenshot: Boolean(p.screenshot?.mime) } } : u;
+    });
+    // A new registration is listed only after its UTR number and screenshot have been sent.
+    return res.status(200).json(list.filter((u) => u.status !== 'pending' || u.payment?.utr));
   }
 
   if (req.method === 'POST') {

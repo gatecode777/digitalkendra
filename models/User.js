@@ -8,7 +8,7 @@ const UserSchema = new mongoose.Schema({
   passwordHash: { type: String, required: true },
   role: { type: String, enum: ['operator', 'retailer', 'distributor', 'master_distributor', 'admin'], default: 'operator' },
   walletBalance: { type: Number, default: 0 },
-  status: { type: String, enum: ['active', 'inactive'], default: 'active' },
+  status: { type: String, enum: ['active', 'inactive', 'pending'], default: 'active' },
   createdBy: { type: String, default: 'ADMIN' }
 }, { timestamps: true });
 

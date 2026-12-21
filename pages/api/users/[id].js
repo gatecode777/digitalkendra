@@ -1,6 +1,7 @@
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
 import User from '../../../models/User';
+import Recharge from '../../../models/Recharge';
 import { isEmail, isMobile } from '../../../lib/validation';
 import Attachment from '../../../models/Attachment';
 import CertificateApplication from '../../../models/CertificateApplication';
@@ -35,6 +36,10 @@ export default async function handler(req, res) {
       const before = await User.findById(id).lean();
       const user = await User.findByIdAndUpdate(id, updates, { new: true });
       if (!user) return res.status(404).json({ error: 'User not found.' });
+      // Activating a new user means the admin has seen the money arrive.
+      if (before.status === 'pending' && user.status === 'active') {
+        await Recharge.updateOne({ user: user._id, purpose: 'registration' }, { status: 'success' });
+      }
 
       // Only field names and safe values go into the message, never passwords.
       const changes = [];
