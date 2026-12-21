@@ -61,7 +61,7 @@ export default function AdminLayout({ children, active }) {
     return () => { live = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const blocked = account && !account.admin && !userMayOpen(router.asPath.split('?')[0]);
+  const blocked = account && !account.admin && !userMayOpen(router.asPath.split('?')[0].replace(/^\/user(?=\/|$)/, '/admin'));
   useEffect(() => {
     if (blocked) router.replace('/admin');
   }, [blocked]); // eslint-disable-line react-hooks/exhaustive-deps

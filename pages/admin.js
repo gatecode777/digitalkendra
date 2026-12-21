@@ -7,9 +7,6 @@ import { site } from '../config/site';
 // Dashboard cards, in the order they are shown.
 const cards = [
   { title: 'New Pan Card Apply Via Ekyc', icon: 'idCard', color: '#ea580c', slug: 'new-pan-card-apply' },
-  { title: 'Aadhaar Update Via Finger', icon: 'fingerprint', color: '#dc2626', slug: 'aadhaar-via-finger' },
-  { title: 'Aadhaar Without OTP', icon: 'phone', color: '#dc2626', slug: 'aadhaar-without-otp' },
-  { title: 'Aadhaar Without Finger', icon: 'fingerprint', color: '#dc2626', slug: 'aadhaar-without-finger', href: '/admin/activate' },
   { title: 'Aadhaar Without Document', icon: 'users', color: '#dc2626', slug: 'aadhaar-without-document', href: '/admin/activate' },
   { title: 'Aadhaar Update Via otp', icon: 'phone', color: '#dc2626', slug: 'aadhaar-via-otp', href: '/admin/activate', button: 'Click here', live: false },
   { title: 'Bank Account Opening', icon: 'bank', color: '#1f2937', slug: 'nsdl-account-opening' },

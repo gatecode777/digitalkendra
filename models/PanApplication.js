@@ -6,8 +6,18 @@ const PanApplicationSchema = new mongoose.Schema({
   mobile: { type: String, required: true },
   mode: { type: String, required: true },
   type: { type: String, required: true },
+  name: String,
+  fatherName: String,
+  motherName: String,
+  dob: String,
+  gender: String,
+  email: String,
+  address: String,
+  post: String,
+  district: String,
+  state: String,
+  pincode: String,
   amount: { type: Number, required: true },
-  paid: { type: Number, default: 0 }, // taken from the wallet and not refunded
   status: { type: String, enum: ['pending', 'success', 'rejected'], default: 'pending' }
 }, { timestamps: true });
 

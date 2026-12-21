@@ -3,6 +3,7 @@ import { connectDB } from '../../../lib/mongodb';
 import User from '../../../models/User';
 import WithdrawalRequest from '../../../models/WithdrawalRequest';
 import { notify } from '../../../lib/notify';
+import { minWithdrawal } from '../../../lib/withdrawalFields';
 
 export default async function handler(req, res) {
   const account = await requireAccount(req, res);
@@ -22,6 +23,7 @@ export default async function handler(req, res) {
     const amt = Number(amount);
     const details = String(upiOrAccountDetails || '').trim();
     if (!uid || !amt || amt <= 0 || !method || !details) return res.status(400).json({ error: 'Enter a valid User ID, amount, method and UPI ID or bank details.' });
+    if (!account.admin && amt < minWithdrawal) return res.status(400).json({ error: `The minimum withdrawal amount is ₹${minWithdrawal}.` });
 
     const user = await User.findOne({ uid });
     if (!user) return res.status(404).json({ error: `No user found with ID ${uid}.` });

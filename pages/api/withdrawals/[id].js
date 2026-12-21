@@ -5,6 +5,7 @@ import WithdrawalRequest from '../../../models/WithdrawalRequest';
 import { notify } from '../../../lib/notify';
 import { debitWallet } from '../../../lib/credit';
 import User from '../../../models/User';
+import { minWithdrawal } from '../../../lib/withdrawalFields';
 
 // The admin approves or replies. Whoever made a request edits or deletes it until it is approved.
 export default async function handler(req, res) {
@@ -58,6 +59,7 @@ export default async function handler(req, res) {
   if (!(amount > 0) || !['UPI', 'Bank Transfer'].includes(method)) return res.status(400).json({ error: 'Enter a valid amount and method.' });
   const upiOrAccountDetails = String(req.body?.upiOrAccountDetails || '').trim();
   if (!upiOrAccountDetails) return res.status(400).json({ error: 'Enter the UPI ID or bank details.' });
+  if (!account.admin && amount < minWithdrawal) return res.status(400).json({ error: `The minimum withdrawal amount is ₹${minWithdrawal}.` });
   const current = await WithdrawalRequest.findOne(own, 'user').lean();
   if (!current) return handled();
   const owner = await User.findById(current.user, 'walletBalance').lean();

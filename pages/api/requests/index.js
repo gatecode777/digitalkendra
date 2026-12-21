@@ -1,16 +1,14 @@
 import { chargeFor } from '../../../lib/charges';
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
-import { creditWallet, debitWallet } from '../../../lib/credit';
 import { notify } from '../../../lib/notify';
 import { findService } from '../../../lib/requestServices';
 import { cleanValues } from '../../../lib/requestValues';
-import { newOrderId } from '../../../lib/payments';
+import { newOrderId, newPayment } from '../../../lib/payments';
 import { madeByMe } from '../../../lib/owner';
-import { lowBalance } from '../../../lib/refund';
+import { locationOrder, paymentFields, paymentsFor } from '../../../lib/servicePayments';
 import Attachment from '../../../models/Attachment';
 import ServiceRequest from '../../../models/ServiceRequest';
-import User from '../../../models/User';
 
 export default async function handler(req, res) {
   if (!['GET', 'POST'].includes(req.method)) {
@@ -29,12 +27,18 @@ export default async function handler(req, res) {
       if (req.query[key]) filter[key] = String(req.query[key]);
     }
     const rows = await ServiceRequest.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+    const payments = await paymentsFor(rows.map((r) => r.orderId));
     // File names only. The contents are fetched one at a time from /api/files.
     const files = await Attachment.find({ request: { $in: rows.map((r) => r._id) } }, 'request key name').lean();
+    const approved = (r) => [r.orderId, locationOrder(r.orderId)].some((id) => payments.get(id)?.status === 'success');
     return res.status(200).json(rows.map((r) => ({
       ...r,
       mine: madeByMe(account, r),
-      locked: !account.admin && r.status === 'success',
+      locked: r.status === 'success' || approved(r),
+      location: findService(r.service)?.locationFee
+        ? { fee: payments.get(locationOrder(r.orderId))?.amount, ...paymentFields(payments.get(locationOrder(r.orderId))) }
+        : undefined,
+      ...paymentFields(payments.get(r.orderId)),
       files: files.filter((f) => String(f.request) === String(r._id))
     })));
   }
@@ -47,22 +51,16 @@ export default async function handler(req, res) {
   if (error) return res.status(400).json({ error });
 
   const orderId = newOrderId();
-  // A device costs its price for each one ordered.
-  const price = info.pay ? Number(values.amount) : (await chargeFor(service)) * (info.kind === 'device' ? Number(values.quantity) || 1 : 1);
+  // A device or driver costs its price for each one ordered.
+  const price = info.pay ? Number(values.amount) : (await chargeFor(service)) * (info.kind === 'device' || info.fixed ? Number(values.quantity) || 1 : 1);
 
-  // A user pays from the wallet. Without enough balance nothing is saved. The admin has no wallet.
-  const charged = !account.admin;
-  if (charged && !(await debitWallet(account.id, price, `${service} (Order ${orderId})`))) {
-    const me = await User.findById(account.id, 'walletBalance').lean();
-    return res.status(402).json({ error: lowBalance(price, me.walletBalance), addFund: true });
-  }
-  let row;
-  try {
-    row = await ServiceRequest.create({ orderId, service, group: info.group, values, price, paid: charged ? price : 0, user: account.id, addedBy: account.uid });
-  } catch (e) {
-    if (charged) await creditWallet({ _id: account.id }, price, `Refund: ${service} could not be saved`);
-    throw e;
-  }
+  const row = await ServiceRequest.create({ orderId, service, group: info.group, values, price, user: account.id, addedBy: account.uid });
+  // Paid by QR, not from the wallet. The payment has the same Order ID as the request.
+  const payment = await newPayment({ user: account.id, orderId, purpose: 'service', amount: price });
+  // The request reaches the admin straight away.
   await notify(`${service} request saved. Order ID ${orderId}.`);
-  return res.status(201).json({ orderId, id: row._id });
+  const next = info.locationFee
+    ? { amount: info.locationFee, ...(await newPayment({ user: account.id, orderId: locationOrder(orderId), purpose: 'location', amount: info.locationFee })) }
+    : undefined;
+  return res.status(201).json({ orderId, id: row._id, amount: price, ...payment, next });
 }

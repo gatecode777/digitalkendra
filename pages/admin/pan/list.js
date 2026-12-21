@@ -2,19 +2,16 @@ import { useEffect, useState } from 'react';
 import PanPage from '../../../components/PanPage';
 import RowActions from '../../../components/RowActions';
 import EditModal from '../../../components/EditModal';
-import { panModes, panTypes } from '../../../lib/panOptions';
-import { indianMobileProps } from '../../../lib/validation';
+import { fieldsFor } from '../../../lib/requestFields';
 import { sendRow } from '../../../lib/sendRow';
 import { useAccount } from '../../../components/AdminLayout';
 import { statusLabel, statusMoves, moveButton } from '../../../lib/requestStatus';
 
-const columns = ['#', 'Order ID', 'Mode', 'Type', 'Amount', 'Status', 'Applied On'];
-
-const editFields = [
-  { key: 'mobile', label: 'Mobile Number', required: true, ...indianMobileProps },
-  { key: 'mode', label: 'PAN Mode', required: true, options: panModes },
-  { key: 'type', label: 'PAN Type', required: true, options: panTypes }
-];
+const editFields = fieldsFor('PAN application');
+// Every detail of the form, each in its own column.
+const details = [['Application Type', 'type'], ['PAN Mode', 'mode'], ['Name', 'name'], ["Father's Name", 'fatherName'], ["Mother's Name", 'motherName'],
+  ['Date of Birth', 'dob'], ['Gender', 'gender'], ['Mobile', 'mobile'], ['Email', 'email'], ['Address', 'address'], ['Post Office', 'post'],
+  ['District', 'district'], ['State', 'state'], ['PIN Code', 'pincode']];
 
 // Inside PanPage, so that it knows whether the admin is looking.
 function Applications() {
@@ -30,7 +27,7 @@ function Applications() {
       .catch(() => setMessage('Could not load applications.'));
   }, []);
 
-  const headings = [...(admin ? [...columns, 'User ID'] : columns), 'Action'];
+  const headings = ['#', 'Order ID', ...details.map(([label]) => label), 'Amount', 'UTR Number', 'Screenshot', 'Status', 'Applied On', ...(admin ? ['User ID'] : []), 'Action'];
 
   const load = () => fetch('/api/pan')
     .then((res) => (res.ok ? res.json() : Promise.reject()))
@@ -44,7 +41,7 @@ function Applications() {
   }
 
   async function openEdit(row) {
-    // The list does not carry the mobile number, so fetch the whole application.
+    // Read the application again, and check that it may still be changed.
     const res = await fetch(`/api/pan/${row._id}`).catch(() => null);
     if (res?.ok) setEditing(await res.json());
     else window.alert('Could not open this application.');
@@ -77,7 +74,11 @@ function Applications() {
             {message && <tr><td colSpan={headings.length} className="a-empty">{message}</td></tr>}
             {rows.map((r, i) => (
               <tr key={r.orderId}>
-                <td>{i + 1}</td><td>{r.orderId}</td><td>{r.mode}</td><td>{r.type}</td><td>₹{r.amount}</td>
+                <td>{i + 1}</td><td>{r.orderId}</td>
+                {details.map(([, key]) => <td key={key}>{r[key] || '-'}</td>)}
+                <td>₹{r.amount}</td>
+                <td>{r.utr || '-'}</td>
+                <td>{r.screenshot ? <a href={r.screenshot} target="_blank" rel="noreferrer">View Screenshot</a> : '-'}</td>
                 <td><span className={`pill ${r.status === 'success' ? 'ok' : r.status === 'rejected' ? 'bad' : 'wait'}`}>{statusLabel[r.status]}</span></td>
                 <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
                 {admin && <td>{r.userId}</td>}

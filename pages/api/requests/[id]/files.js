@@ -28,7 +28,7 @@ export default async function handler(req, res) {
   if (!row) return res.status(404).json({ error: 'Request not found.' });
   if (!madeByMe(account, row)) return res.status(403).json({ error: 'Only the person who made this request can change its files.' });
 
-  if (!account.admin && (row.status === 'success' || (await Recharge.exists({ orderId: row.orderId, purpose: 'service', status: 'success' })))) {
+  if ((row.status === 'success' || (await Recharge.exists({ orderId: row.orderId, purpose: 'service', status: 'success' })))) {
     return res.status(409).json({ error: approvedMessage });
   }
 
@@ -44,6 +44,6 @@ export default async function handler(req, res) {
   const name = String(req.body?.name || key).replace(/[^\w. -]/g, '_').slice(-100);
   await Attachment.findOneAndUpdate({ request: row._id, key }, { name, type, data }, { upsert: true });
   // A changed document has to be checked again.
-  if (!account.admin) await ServiceRequest.updateOne({ _id: row._id, status: { $ne: 'rejected' } }, { status: 'pending' });
+  if (!account.admin) await ServiceRequest.updateOne({ _id: row._id }, { status: 'pending' });
   return res.status(201).json({ ok: true });
 }

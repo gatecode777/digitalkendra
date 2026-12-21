@@ -5,7 +5,7 @@ import RowActions from '../../../components/RowActions';
 import EditModal from '../../../components/EditModal';
 import Modal from '../../../components/Modal';
 import { sendRow } from '../../../lib/sendRow';
-import { withdrawalFields as editFields } from '../../../lib/withdrawalFields';
+import { minWithdrawal, withdrawalFields } from '../../../lib/withdrawalFields';
 
 // Edit and Delete work for whoever made the request, until it is approved.
 function ActionCell({ row, onEdit, onDelete, onWithdraw }) {
@@ -17,6 +17,23 @@ function ActionCell({ row, onEdit, onDelete, onWithdraw }) {
       <RowActions onEdit={onEdit} onDelete={onDelete} disabled={!row.mine || row.status === 'approved'} />
     </td>
   );
+}
+
+// Users have a minimum amount; the admin does not.
+function AmountField() {
+  const { admin } = useAccount();
+  return (
+    <div className="a-field">
+      <label>Amount *</label>
+      <input name="amount" type="number" min={admin ? 1 : minWithdrawal} placeholder={admin ? 'Enter amount' : `Minimum ₹${minWithdrawal}`} required />
+    </div>
+  );
+}
+
+function EditRequest(props) {
+  const { admin } = useAccount();
+  const fields = admin ? withdrawalFields : withdrawalFields.map((f) => (f.key === 'amount' ? { ...f, min: minWithdrawal } : f));
+  return <EditModal title="Edit Withdrawal Request" fields={fields} {...props} />;
 }
 
 function UidField() {
@@ -107,7 +124,7 @@ export default function BalanceWithdrawal() {
           <form className="a-panel-body" onSubmit={submit}>
             <div className="a-form-grid" style={{ marginBottom: 18 }}>
               <UidField />
-              <div className="a-field"><label>Amount *</label><input name="amount" type="number" min="1" placeholder="Enter amount" required /></div>
+              <AmountField />
               <div className="a-field">
                 <label>Withdraw Method *</label>
                 <select name="method" defaultValue="" required>
@@ -144,7 +161,7 @@ export default function BalanceWithdrawal() {
           </div>
         </div>
       </div>
-      {editing && <EditModal title="Edit Withdrawal Request" fields={editFields} values={editing} onSave={save} onClose={() => setEditing(null)} />}
+      {editing && <EditRequest values={editing} onSave={save} onClose={() => setEditing(null)} />}
       {asking && (
         <Modal small onClose={() => setAsking(null)}>
           <div className="alert">

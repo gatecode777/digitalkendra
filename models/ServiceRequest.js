@@ -8,7 +8,6 @@ const ServiceRequestSchema = new mongoose.Schema({
   group: { type: String, required: true },
   values: { type: Object, required: true },
   price: { type: Number, default: 0 },
-  paid: { type: Number, default: 0 }, // taken from the wallet and not refunded
   status: { type: String, enum: ['pending', 'success', 'rejected'], default: 'pending' }
 }, { timestamps: true });
 
