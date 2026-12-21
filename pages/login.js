@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LanguageSwitch from '../components/LanguageSwitch';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { plans } from '../config/site';
@@ -65,6 +66,7 @@ export default function Login() {
 
   return (
     <div className="auth-page">
+      <LanguageSwitch />
       <Link href="/" className="back">← Home</Link>
       <div className={register ? 'auth register' : 'auth'}>
         <form className="panel login-panel" onSubmit={onLogin} inert={register}>

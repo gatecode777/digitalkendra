@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import '../styles/globals.css';
+import Translator from '../components/Translator';
 import { site } from '../config/site';
 
 export default function App({ Component, pageProps }) {
@@ -11,6 +12,7 @@ export default function App({ Component, pageProps }) {
         <link rel="icon" href="/logo.svg" />
       </Head>
       <Component {...pageProps} />
+      <Translator />
     </>
   );
 }

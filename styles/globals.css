@@ -425,3 +425,14 @@ button.a-pill { border: 0; cursor: pointer; color: inherit; }
 .a-table td.a-empty, .a-table.a-profile td { white-space: normal; }
 .a-table-wrap { -webkit-overflow-scrolling: touch; }
 @media print { .a-table th, .a-table td { white-space: normal; } }
+
+/* ---------- English / Hindi switch ---------- */
+.lang-switch { display: inline-flex; flex: none; border: 1px solid #cbd5e1; border-radius: 999px; overflow: hidden; background: #fff; }
+.lang-switch button { border: 0; background: transparent; padding: 6px 10px; font: inherit; font-size: 13px; line-height: 1.4; color: #475569; cursor: pointer; white-space: nowrap; }
+.lang-switch button[aria-pressed="true"] { background: #0f7a63; color: #fff; }
+.hero, .auth-page, .pay-page { position: relative; }
+.hero > .lang-switch, .auth-page > .lang-switch, .pay-page > .lang-switch { position: absolute; top: 12px; right: 12px; z-index: 5; }
+@media (max-width: 640px) {
+  .a-top-right .lang-switch button { padding: 4px 6px; font-size: 11px; }
+  .auth-page, .pay-page { padding-top: 56px; }
+}

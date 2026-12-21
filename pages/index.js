@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import LanguageSwitch from '../components/LanguageSwitch';
 import { useRouter } from 'next/router';
 import Modal from '../components/Modal';
 import WhatsAppButton from '../components/WhatsAppButton';
@@ -38,6 +39,7 @@ export default function Home({ categories }) {
   return (
     <>
       <header className="hero">
+        <LanguageSwitch />
         <img src="/logo.svg" alt="" width="64" height="64" />
         <h1>{site.name}</h1>
         <p>{site.tagline}</p>
