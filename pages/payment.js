@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LanguageSwitch from '../components/LanguageSwitch';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { site, plans, activationFee } from '../config/site';
@@ -93,6 +94,7 @@ export default function Payment() {
   if (wallet && !recharge) {
     return (
       <div className="pay-page">
+      <LanguageSwitch />
         <div className="pay-card pay-body">
           <p>The minimum amount to add is ₹600.</p>
           <Link href="/admin/add-fund" className="btn block">Enter amount</Link>
@@ -104,6 +106,7 @@ export default function Payment() {
   if (!plan && !recharge) {
     return (
       <div className="pay-page">
+      <LanguageSwitch />
         <div className="pay-card pay-body">
           <p>Please select a plan first.</p>
           <Link href="/login" className="btn block">Go to registration</Link>
@@ -120,6 +123,7 @@ export default function Payment() {
   if (!order || !orderKey) {
     return (
       <div className="pay-page">
+      <LanguageSwitch />
         <div className="pay-card pay-body">
           <p>Please start your payment again.</p>
           <Link href={back} className="btn block">Go back</Link>
@@ -130,6 +134,7 @@ export default function Payment() {
 
   return (
     <div className="pay-page">
+      <LanguageSwitch />
       <div className="pay-card with-proof">
         <div className="pay-head">
           <img src="/logo.svg" alt="" width="48" height="48" />
