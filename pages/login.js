@@ -71,7 +71,7 @@ export default function Login() {
       <div className={register ? 'auth register' : 'auth'}>
         <form className="panel login-panel" onSubmit={onLogin} inert={register}>
           <h1>Login</h1>
-          <input name="username" placeholder="Username/Email/Phone" autoComplete="off" required {...manual} />
+          <input name="username" placeholder="Email/Phone" autoComplete="off" required {...manual} />
           <PasswordInput name="password" placeholder="Password" autoComplete="new-password" required {...manual} />
           <button type="button" className="forgot" onClick={() => setMessage('To reset your password, message us on WhatsApp from the home page.')}>Forgot password?</button>
           <button type="submit" className="btn block">Login</button>

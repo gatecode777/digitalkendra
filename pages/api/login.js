@@ -45,7 +45,7 @@ export default async function handler(req, res) {
     .lean();
   const user = matches.find((u) => verifyPassword(password, u.passwordHash));
 
-  if (!user) return res.status(401).json({ error: 'Invalid username or password.' });
+  if (!user) return res.status(401).json({ error: 'Invalid email, phone or password.' });
   if (user.status === 'pending') return waiting(res, user);
   if (user.status !== 'active') return res.status(403).json({ error: 'Your account is blocked. Please contact the admin.' });
 
