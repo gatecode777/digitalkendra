@@ -1,6 +1,6 @@
 import { connectDB } from '../../../lib/mongodb';
 import { maxFileBytes } from '../../../lib/attachments';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 import Recharge from '../../../models/Recharge';
 
 export const config = { api: { bodyParser: { sizeLimit: '3mb' } } };
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   if (data.length > maxFileBytes) return res.status(400).json({ error: 'The screenshot must be 2 MB or smaller.' });
 
   await connectDB();
-  const row = key && (await Recharge.findOne({ orderId: order, proofKey: key }, 'status amount purpose'));
+  const row = key && (await Recharge.findOne({ orderId: order, proofKey: key }, 'status amount purpose user'));
   if (!row) return res.status(404).json({ error: 'This payment was not found. Please start again.' });
   if (row.status === 'success') return res.status(409).json({ error: 'This payment is already approved.' });
   // One bank transfer can pay for one order only.
@@ -35,5 +35,6 @@ export default async function handler(req, res) {
 
   await Recharge.updateOne({ _id: row._id }, { utr, screenshot: { mime, data }, paidAt: new Date(), status: 'pending' });
   await notify(`${row.purpose === 'registration' ? 'New registration: payment' : 'Payment'} of ₹${row.amount} to verify. Order ID ${order}, UTR ${utr}.`);
+  await notifyUser(row.user, `Your payment of ₹${row.amount} (UTR ${utr}) was received. It will be checked soon.`);
   return res.status(201).json({ ok: true });
 }

@@ -2,7 +2,7 @@ import { isValidObjectId } from 'mongoose';
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
 import { creditWallet } from '../../../lib/credit';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 import { madeByMe } from '../../../lib/owner';
 import Recharge from '../../../models/Recharge';
 import User from '../../../models/User';
@@ -29,6 +29,7 @@ export default async function handler(req, res) {
   // Approving a registration payment also activates the account. A blocked user stays blocked.
   if (status === 'success' && row.purpose === 'registration' && row.user) await User.updateOne({ _id: row.user, status: 'pending' }, { status: 'active' });
   await notify(`Recharge ${row.orderId} marked ${status}.`);
+  await notifyUser(row.user, `Your payment ${row.orderId} of ₹${row.amount} is now ${status}.`);
   return res.status(200).json({ ok: true });
 }
 

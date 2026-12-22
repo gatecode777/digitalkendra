@@ -10,7 +10,7 @@ import PanApplication from '../../../models/PanApplication';
 import ServiceRequest from '../../../models/ServiceRequest';
 import WithdrawalRequest from '../../../models/WithdrawalRequest';
 import { hashPassword } from '../../../lib/hash';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 
 export default async function handler(req, res) {
   if (!(await requireAccount(req, res, { admin: true }))) return;
@@ -51,6 +51,7 @@ export default async function handler(req, res) {
       if (user.walletBalance !== before.walletBalance) changes.push(`wallet balance to ₹${user.walletBalance}`);
       if (updates.passwordHash) changes.push('password');
       if (changes.length) await notify(`User ${user.uid} updated: ${changes.join(', ')}.`);
+      if (user.status !== before.status) await notifyUser(user._id, `Your account is now ${user.status}.`);
       const { passwordHash, ...safe } = user.toObject();
       return res.status(200).json(safe);
     } catch (e) {

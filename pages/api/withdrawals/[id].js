@@ -2,7 +2,7 @@ import { isValidObjectId } from 'mongoose';
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
 import WithdrawalRequest from '../../../models/WithdrawalRequest';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 import { debitWallet } from '../../../lib/credit';
 import User from '../../../models/User';
 import { minWithdrawal } from '../../../lib/withdrawalFields';
@@ -38,7 +38,9 @@ export default async function handler(req, res) {
     await row.populate('user', 'uid fullName phone email walletBalance');
     const who = `₹${row.amount} withdrawal of ${row.user?.uid || 'a deleted user'}`;
     if (status) await notify(`The ${who} was marked ${row.status}.`);
+    if (status) await notifyUser(row.user?._id, `Your ₹${row.amount} withdrawal request was ${row.status}.`);
     if (req.body.adminReply) await notify(`Reply sent on the ${who}.`);
+    if (req.body.adminReply) await notifyUser(row.user?._id, `The admin replied to your ₹${row.amount} withdrawal request.`);
     return res.status(200).json(row);
   }
 

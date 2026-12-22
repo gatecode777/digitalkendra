@@ -1,7 +1,7 @@
 import { isValidObjectId } from 'mongoose';
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 import { cleanValues } from '../../../lib/requestValues';
 import { fieldsFor } from '../../../lib/requestFields';
 import { approvedMessage, madeByMe } from '../../../lib/owner';
@@ -28,6 +28,7 @@ export default async function handler(req, res) {
     const moved = await PanApplication.updateOne({ _id: row._id, status: row.status }, { status });
     if (!moved.matchedCount) return res.status(409).json({ error: 'This application was already changed.' });
     await notify(`PAN application ${row.orderId} marked ${statusLabel[status]}.`);
+    await notifyUser(row.user, `Your PAN application ${row.orderId} is now ${statusLabel[status]}.`);
     return res.status(200).json({ ok: true });
   }
 
