@@ -1,7 +1,7 @@
 import { chargeFor } from '../../../lib/charges';
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 import { findService } from '../../../lib/requestServices';
 import { cleanValues } from '../../../lib/requestValues';
 import { newOrderId, newPayment } from '../../../lib/payments';
@@ -59,6 +59,7 @@ export default async function handler(req, res) {
   const payment = await newPayment({ user: account.id, orderId, purpose: 'service', amount: price });
   // The request reaches the admin straight away.
   await notify(`${service} request saved. Order ID ${orderId}.`);
+  if (!account.admin) await notifyUser(account.id, `Your ${service} request ${orderId} was saved.`);
   const next = info.locationFee
     ? { amount: info.locationFee, ...(await newPayment({ user: account.id, orderId: locationOrder(orderId), purpose: 'location', amount: info.locationFee })) }
     : undefined;

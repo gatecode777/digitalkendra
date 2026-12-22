@@ -2,7 +2,7 @@ import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
 import User from '../../../models/User';
 import WithdrawalRequest from '../../../models/WithdrawalRequest';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 import { minWithdrawal } from '../../../lib/withdrawalFields';
 
 export default async function handler(req, res) {
@@ -36,6 +36,7 @@ export default async function handler(req, res) {
     });
     const populated = await row.populate('user', 'uid fullName phone email walletBalance');
     await notify(`Withdrawal request of ₹${amt} from ${uid}.`);
+    await notifyUser(user._id, `Your withdrawal request of ₹${amt} was submitted.`);
     return res.status(201).json(populated);
   }
 

@@ -1,6 +1,6 @@
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 import Complaint from '../../../models/Complaint';
 import '../../../models/User';
 
@@ -30,5 +30,6 @@ export default async function handler(req, res) {
 
   await Complaint.create({ user: account.id, subject, message });
   await notify(`New complaint from ${account.name} (${account.uid}): ${subject}`);
+  await notifyUser(account.id, `Your complaint "${subject}" was sent.`);
   return res.status(201).json({ ok: true });
 }

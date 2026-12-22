@@ -1,7 +1,7 @@
 import { isValidObjectId } from 'mongoose';
 import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 import { findService } from '../../../lib/requestServices';
 import { cleanValues } from '../../../lib/requestValues';
 import { approvedMessage, madeByMe } from '../../../lib/owner';
@@ -40,6 +40,7 @@ export default async function handler(req, res) {
     const updated = await ServiceRequest.findOneAndUpdate({ _id: row._id, status: row.status }, { status }, { new: true }).lean();
     if (!updated) return res.status(409).json({ error: 'This request was already changed.' });
     await notify(`${row.service} request ${row.orderId} marked ${statusLabel[status]}.`);
+    await notifyUser(row.user, `Your ${row.service} request ${row.orderId} is now ${statusLabel[status]}.`);
     return res.status(200).json(updated);
   }
 

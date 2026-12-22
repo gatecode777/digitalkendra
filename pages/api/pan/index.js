@@ -2,7 +2,7 @@ import { requireAccount } from '../../../lib/auth';
 import { connectDB } from '../../../lib/mongodb';
 import PanApplication from '../../../models/PanApplication';
 import '../../../models/User';
-import { notify } from '../../../lib/notify';
+import { notify, notifyUser } from '../../../lib/notify';
 import { cleanValues } from '../../../lib/requestValues';
 import { panCharge } from '../../../lib/charges';
 import { newOrderId, newPayment } from '../../../lib/payments';
@@ -54,5 +54,6 @@ export default async function handler(req, res) {
   // Paid by QR, not from the wallet. The application reaches the admin straight away.
   const payment = await newPayment({ user: account.id, orderId, purpose: 'service', amount });
   await notify(`PAN application saved (${values.type}). Order ID ${orderId}.`);
+  if (!account.admin) await notifyUser(account.id, `Your PAN application ${orderId} was saved.`);
   return res.status(201).json({ orderId, amount, ...payment });
 }
