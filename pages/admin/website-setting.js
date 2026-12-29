@@ -22,14 +22,21 @@ export default function WebsiteSettingPage() {
           </div>
           <div className="a-poster-grid">
             {tiles.map((t) => (
-              <div className="a-poster-card" key={t.title}>
+              <div
+                className="a-poster-card"
+                key={t.title}
+                role="button"
+                tabIndex={0}
+                onClick={() => router.push(`/admin/settings/${t.slug}`)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/admin/settings/${t.slug}`); } }}
+              >
                 <h4>{t.title}</h4>
                 <div className="a-poster-banner" style={{ background: t.bg }}>
                   {t.type === 'text'
                     ? <span className="a-poster-big" style={{ color: '#fff' }}>{t.big}</span>
                     : <img src={t.img} alt={t.title} className="a-poster-img" />}
                 </div>
-                <button type="button" className="btn xs navy" onClick={() => router.push(`/admin/settings/${t.slug}`)}>Click Here</button>
+                <button type="button" className="btn xs navy" onClick={(e) => { e.stopPropagation(); router.push(`/admin/settings/${t.slug}`); }}>Click Here</button>
               </div>
             ))}
           </div>

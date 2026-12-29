@@ -35,13 +35,20 @@ function Cards({ page }) {
   return (
     <div className={`a-rep-grid ${page.layout}`}>
       {page.cards.map((card) => (
-        <div className="a-rep-card" key={card.name}>
+        <div
+          className="a-rep-card"
+          key={card.name}
+          role="button"
+          tabIndex={0}
+          onClick={() => open(card, card.buttons[0])}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card, card.buttons[0]); } }}
+        >
           {banner && <h4>{card.name}</h4>}
           <Picture card={card} round={!banner} />
           {!banner && <h4>{card.name}</h4>}
           <div className="a-svc-btns">
             {card.buttons.map((b) => (
-              <button key={b} type="button" className={`btn xs ${banner ? 'navy' : 'blue'}`} onClick={() => open(card, b)}>{b}</button>
+              <button key={b} type="button" className={`btn xs ${banner ? 'navy' : 'blue'}`} onClick={(e) => { e.stopPropagation(); open(card, b); }}>{b}</button>
             ))}
           </div>
         </div>

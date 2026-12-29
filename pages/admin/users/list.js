@@ -13,9 +13,9 @@ const statusLook = { active: ['ok', 'Active', 'Block'], inactive: ['bad', 'Block
 function askingNote({ status, payment }) {
   if (status === 'active') return 'They will not be able to use the user panel until you unblock them.';
   if (status === 'inactive') return 'They will be able to log in and use the user panel again.';
-  return payment?.utr
-    ? `Check that ₹${payment.amount} with UTR ${payment.utr} has reached your account.`
-    : 'This user has not sent any payment details yet.';
+  return payment?.amount
+    ? `Confirm that ₹${payment.amount} has been received before activating.`
+    : 'Activate this user account?';
 }
 
 export default function UserList() {
@@ -62,8 +62,8 @@ export default function UserList() {
   async function exportAs(label) {
     if (label === 'PDF' || label === 'Print') { window.print(); return; }
     const rows = [
-      ['S/No', 'User ID', 'Mobile No', 'Name', 'Email ID', 'Wallet', 'User Type', 'Status', 'UTR Number'],
-      ...found.map((u, i) => [i + 1, u.uid, u.phone, u.fullName, u.email, u.walletBalance, roleLabel[u.role] || u.role, u.status, u.payment?.utr || ''])
+      ['S/No', 'User ID', 'Mobile No', 'Name', 'Email ID', 'Wallet', 'User Type', 'Status'],
+      ...found.map((u, i) => [i + 1, u.uid, u.phone, u.fullName, u.email, u.walletBalance, roleLabel[u.role] || u.role, u.status])
     ];
     if (label !== 'Copy') { downloadCsv(label === 'Excel' ? 'users-excel.csv' : 'users.csv', rows); return; }
     try {
@@ -90,12 +90,12 @@ export default function UserList() {
           <div className="a-table-wrap">
             <table className="a-table">
               <thead>
-                <tr><th>S/No</th><th>User ID</th><th>Mobile No</th><th>Name</th><th>Email ID</th><th>Wallet</th><th>User Type</th><th>Status</th><th>UTR Number</th><th className="no-print">Screenshot</th><th className="no-print">Toggle</th><th className="no-print">Action</th></tr>
+                <tr><th>S/No</th><th>User ID</th><th>Mobile No</th><th>Name</th><th>Email ID</th><th>Wallet</th><th>User Type</th><th>Status</th><th className="no-print">Toggle</th><th className="no-print">Action</th></tr>
               </thead>
               <tbody>
-                {loading && <tr><td colSpan={12} className="a-empty">Loading...</td></tr>}
-                {!loading && users.length === 0 && <tr><td colSpan={12} className="a-empty">No users yet — add one from "Add User".</td></tr>}
-                {users.length > 0 && found.length === 0 && <tr><td colSpan={12} className="a-empty">No user matches your search.</td></tr>}
+                {loading && <tr><td colSpan={10} className="a-empty">Loading...</td></tr>}
+                {!loading && users.length === 0 && <tr><td colSpan={10} className="a-empty">No users yet — add one from "Add User".</td></tr>}
+                {users.length > 0 && found.length === 0 && <tr><td colSpan={10} className="a-empty">No user matches your search.</td></tr>}
                 {found.map((u, i) => (
                   <tr key={u._id}>
                     <td>{i + 1}</td>
@@ -106,8 +106,6 @@ export default function UserList() {
                     <td><span className="pill info">₹{u.walletBalance}</span></td>
                     <td><span className={`pill ${u.role === 'operator' ? 'info' : 'violet'}`}>{roleLabel[u.role] || u.role}</span></td>
                     <td><span className={`pill ${statusLook[u.status][0]}`}>{statusLook[u.status][1]}</span></td>
-                    <td>{u.payment?.utr || '-'}</td>
-                    <td className="no-print">{u.payment?.hasScreenshot ? <a href={`/api/payments/${u.payment.id}`} target="_blank" rel="noreferrer">View Screenshot</a> : '-'}</td>
                     <td className="no-print"><button type="button" data-toggle="" className={`btn xs ${u.status === 'active' ? 'red' : 'green'}`} onClick={() => setAsking(u)}>{statusLook[u.status][2]}</button></td>
                     <td className="no-print">
                       <div className="row-actions">

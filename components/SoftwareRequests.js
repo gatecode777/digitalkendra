@@ -38,7 +38,7 @@ export default function SoftwareRequests() {
     note(res?.ok ? `Recharge ${row.orderId} ${label[status].toLowerCase()}.` : body?.error || 'Could not change this request.');
   }
 
-  const columns = ['#', 'Name', 'User ID', 'Mobile', 'Amount', 'Order ID', 'UTR Number', 'Screenshot', 'Status', 'Date', 'Action'];
+  const columns = ['#', 'Name', 'User ID', 'Mobile', 'Amount', 'Order ID', 'Status', 'Date', 'Action'];
 
   return (
     <div className="a-panel">
@@ -56,8 +56,6 @@ export default function SoftwareRequests() {
                 <td>{r.user?.phone || '-'}</td>
                 <td>₹{r.amount}</td>
                 <td>{r.orderId}</td>
-                <td>{r.utr || '-'}</td>
-                <td>{r.screenshot?.mime ? <a href={`/api/payments/${r._id}`} target="_blank" rel="noreferrer">View Screenshot</a> : '-'}</td>
                 <td><span className={`pill ${pill[r.status]}`}>{label[r.status]}</span></td>
                 <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
                 <td>
@@ -86,9 +84,8 @@ export default function SoftwareRequests() {
               <b>Mobile:</b> {asking.row.user?.phone || '-'}<br />
               <b>Email:</b> {asking.row.user?.email || '-'}<br />
               <b>Amount:</b> ₹{asking.row.amount}<br />
-              <b>UTR Number:</b> {asking.row.utr || 'Not sent'}<br />
+              <b>Order ID:</b> {asking.row.orderId}<br />
               <b>Date:</b> {new Date(asking.row.createdAt).toLocaleString('en-IN')}</p>
-            {asking.row.screenshot?.mime && <p><a href={`/api/payments/${asking.row._id}`} target="_blank" rel="noreferrer">View payment screenshot</a></p>}
             {asking.status === 'success' && <p>Approve only after the money has reached your account.</p>}
             <div className="confirm-actions">
               <button type="button" className={`btn ${asking.status === 'success' ? 'green' : 'red'}`} disabled={busy} onClick={() => mark(asking)}>{busy ? 'Saving...' : asking.status === 'success' ? 'Approve' : 'Reject'}</button>

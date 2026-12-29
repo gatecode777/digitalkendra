@@ -11,8 +11,8 @@ const planFor = { operator: 'operator', distributor: 'distributor', master_distr
 // A new user who is not activated yet. Without a payment on record, send them back to the QR screen.
 async function waiting(res, user) {
   const plan = planFor[user.role] || 'operator';
-  const row = await Recharge.findOne({ user: user._id, purpose: 'registration' }, 'orderId status utr proofKey');
-  if (row?.utr && row.status !== 'rejected') {
+  const row = await Recharge.findOne({ user: user._id, purpose: 'registration' }, 'orderId status paidAt proofKey');
+  if (row?.paidAt && row.status !== 'rejected') {
     return res.status(403).json({ error: 'Your payment is being checked. You can log in after the admin activates your account.' });
   }
   let payment;

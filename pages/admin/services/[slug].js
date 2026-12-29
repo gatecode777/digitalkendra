@@ -52,14 +52,21 @@ export default function ServiceCategoryPage() {
                 <p style={{ padding: '24px', color: '#64748b' }}>No services configured here yet.</p>
               )}
               {cards.map((card) => (
-                <div className="a-svc-card" key={card.name}>
+                <div
+                  className="a-svc-card"
+                  key={card.name}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => open(card, card.buttons[0])}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card, card.buttons[0]); } }}
+                >
                   <ServiceThumb icon={card.icon} color={card.color} badge={card.badge} />
                   <h4>{card.name}</h4>
                   {card.desc && <p className="a-svc-desc">{card.desc}</p>}
                   {card.tag && <span className="pill info">{card.tag}</span>}
                   <div className="a-svc-btns">
                     {card.buttons.map((b) => (
-                      <button key={b} type="button" className="btn xs sky" onClick={() => open(card, b)}>{b}</button>
+                      <button key={b} type="button" className="btn xs sky" onClick={(e) => { e.stopPropagation(); open(card, b); }}>{b}</button>
                     ))}
                   </div>
                 </div>

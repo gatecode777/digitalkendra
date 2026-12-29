@@ -31,8 +31,7 @@ export default function RequestTable({ service, group, status }) {
       ? [['Email', 'email'], ['District', 'district'], ['State', 'state'], ['PIN Code', 'pincode'], ['Operating System', 'os'], ['Quantity', 'quantity'], ['Serial Number', 'serial'], ['Remarks', 'remarks']]
       : [];
   const columns = ['#', 'Order ID', ...(service ? [] : ['Service']), 'Name', 'Mobile', ...extra.map(([label]) => label), 'Status', 'Amount',
-    'UTR Number', 'Screenshot',
-    ...(twoStep ? ['Location Fee', 'Location UTR', 'Location Screenshot'] : []),
+    ...(twoStep ? ['Location Fee'] : []),
     'Added On', ...(account.admin ? ['Added By'] : []), 'Action'];
   const query = new URLSearchParams(Object.entries({ service, group, status }).filter(([, v]) => v)).toString();
 
@@ -46,7 +45,7 @@ export default function RequestTable({ service, group, status }) {
     return () => { live = false; };
   }, [query, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const link = (url, text = 'View Screenshot') => (url ? <a href={url} target="_blank" rel="noreferrer">{text}</a> : '-');
+  const link = (url, text = 'View File') => (url ? <a href={url} target="_blank" rel="noreferrer">{text}</a> : '-');
   async function mark(row, next) {
     const res = await fetch(`/api/requests/${row._id}`, {
       method: 'PATCH',
@@ -104,18 +103,7 @@ export default function RequestTable({ service, group, status }) {
               {extra.map(([, key]) => <td key={key}>{r.values[key] || '-'}</td>)}
               <td><span className={`pill ${pill[r.status]}`}>{statusLabel[r.status]}</span></td>
               <td>₹{r.price}</td>
-              <td>{r.utr || '-'}</td>
-              {/* A list of many services keeps both of an Aadhaar entry's screenshots in this one column. */}
-              <td>{!twoStep && r.location?.screenshot
-                ? <>{link(r.screenshot, 'View Payment')}{' | '}{link(r.location.screenshot, 'View Location')}</>
-                : link(r.screenshot)}</td>
-              {twoStep && (
-                <>
-                  <td>{r.location?.fee ? `₹${r.location.fee}` : '-'}</td>
-                  <td>{r.location?.utr || '-'}</td>
-                  <td>{link(r.location?.screenshot)}</td>
-                </>
-              )}
+              {twoStep && <td>{r.location?.fee ? `₹${r.location.fee}` : '-'}</td>}
               <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
               {account.admin && <td>{r.addedBy}</td>}
               <td>

@@ -18,16 +18,14 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'no-store');
-    // The admin sees a user's payment only once its UTR number and screenshot have been sent.
-    const rows = await Recharge.find(account.admin ? { $or: [{ utr: { $ne: null } }, { user: null }] } : { user: account.id })
+    const rows = await Recharge.find(account.admin ? {} : { user: account.id })
       .select('-screenshot.data')
       .populate('user', 'uid fullName phone email')
       .sort({ createdAt: -1 })
       .limit(200)
       .lean();
-    // A user who has not sent them yet (or was rejected) gets what is needed to open the QR screen again.
     return res.status(200).json(rows.map(({ proofKey, ...row }) => (
-      !account.admin && proofKey && (!row.utr || row.status === 'rejected') && row.status !== 'success' ? { ...row, pay: { order: row.orderId, key: proofKey } } : row
+      !account.admin && proofKey && (!row.paidAt || row.status === 'rejected') && row.status !== 'success' ? { ...row, pay: { order: row.orderId, key: proofKey } } : row
     )));
   }
 

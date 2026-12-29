@@ -27,7 +27,7 @@ function Applications() {
       .catch(() => setMessage('Could not load applications.'));
   }, []);
 
-  const headings = ['#', 'Order ID', ...details.map(([label]) => label), 'Amount', 'UTR Number', 'Screenshot', 'Status', 'Applied On', ...(admin ? ['User ID'] : []), 'Action'];
+  const headings = ['#', 'Order ID', ...details.map(([label]) => label), 'Amount', 'Status', 'Applied On', ...(admin ? ['User ID'] : []), 'Action'];
 
   const load = () => fetch('/api/pan')
     .then((res) => (res.ok ? res.json() : Promise.reject()))
@@ -77,8 +77,6 @@ function Applications() {
                 <td>{i + 1}</td><td>{r.orderId}</td>
                 {details.map(([, key]) => <td key={key}>{r[key] || '-'}</td>)}
                 <td>₹{r.amount}</td>
-                <td>{r.utr || '-'}</td>
-                <td>{r.screenshot ? <a href={r.screenshot} target="_blank" rel="noreferrer">View Screenshot</a> : '-'}</td>
                 <td><span className={`pill ${r.status === 'success' ? 'ok' : r.status === 'rejected' ? 'bad' : 'wait'}`}>{statusLabel[r.status]}</span></td>
                 <td>{new Date(r.createdAt).toLocaleString('en-IN')}</td>
                 {admin && <td>{r.userId}</td>}

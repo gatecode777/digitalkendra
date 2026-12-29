@@ -47,9 +47,9 @@ function History() {
   }
 
   const matches = (text) => text.toLowerCase().includes(query.toLowerCase());
-  const waiting = requests.filter((r) => matches(`Add Fund Request ${r.user?.fullName || ''} ${r.utr || ''}`));
+  const waiting = requests.filter((r) => matches(`Add Fund Request ${r.user?.fullName || ''} ${r.orderId || ''}`));
   const filtered = rows.filter((r) => matches(`${r.note || ''} ${r.user?.fullName || ''}`));
-  const columns = 12;
+  const columns = 10;
 
   return (
     <>
@@ -62,7 +62,7 @@ function History() {
           </div>
           <div className="a-table-wrap">
             <table className="a-table">
-              <thead><tr><th>ID</th><th>Service</th><th>Customer Name</th><th>User ID</th><th>UTR Number</th><th>Screenshot</th><th>Old Balance</th><th>Amount</th><th>New Balance</th><th>Type</th><th>Date</th><th>Action</th></tr></thead>
+              <thead><tr><th>ID</th><th>Service</th><th>Customer Name</th><th>User ID</th><th>Old Balance</th><th>Amount</th><th>New Balance</th><th>Type</th><th>Date</th><th>Action</th></tr></thead>
               <tbody>
                 {loading && <tr><td colSpan={columns} className="a-empty">Loading...</td></tr>}
                 {!loading && filtered.length === 0 && waiting.length === 0 && <tr><td colSpan={columns} className="a-empty">No wallet history found.</td></tr>}
@@ -72,8 +72,6 @@ function History() {
                     <td>Add Fund Request</td>
                     <td>{r.user?.fullName || '-'}</td>
                     <td>{r.user?.uid || '-'}</td>
-                    <td>{r.utr || '-'}</td>
-                    <td>{r.screenshot?.mime ? <a href={`/api/payments/${r._id}`} target="_blank" rel="noreferrer">View Screenshot</a> : '-'}</td>
                     <td>-</td>
                     <td><span className="pill info">₹{r.amount}</span></td>
                     <td>-</td>
@@ -94,8 +92,6 @@ function History() {
                     <td>{r.service?.itemName || r.note || '-'}</td>
                     <td>{r.user?.fullName || '-'}</td>
                     <td>{r.user?.uid || '-'}</td>
-                    <td>-</td>
-                    <td>-</td>
                     <td>₹{r.oldBalance}</td>
                     <td><span className={`pill ${r.type === 'credit' ? 'ok' : 'bad'}`}>{r.type === 'credit' ? '+' : '-'}₹{r.amount}</span></td>
                     <td>₹{r.newBalance}</td>
@@ -120,10 +116,9 @@ function History() {
               <b>Mobile:</b> {asking.user?.phone || '-'}<br />
               <b>Email:</b> {asking.user?.email || '-'}<br />
               <b>Amount:</b> ₹{asking.amount}<br />
-              <b>UTR Number:</b> {asking.utr || 'Not sent'}<br />
+              <b>Order ID:</b> {asking.orderId}<br />
               <b>Date:</b> {new Date(asking.createdAt).toLocaleString()}</p>
-            {asking.screenshot?.mime && <p><a href={`/api/payments/${asking._id}`} target="_blank" rel="noreferrer">View payment screenshot</a></p>}
-            <p>{asking.utr ? 'Add only after the money has reached your account.' : 'This user has not sent any payment details. Check your account before adding.'}</p>
+            <p>Add only after the money has reached your account.</p>
             <div className="confirm-actions">
               <button type="button" className="btn green" disabled={busy} onClick={() => addFund(asking)}>{busy ? 'Adding...' : 'Add Fund'}</button>
               <button type="button" className="btn ghost" onClick={() => setAsking(null)}>Cancel</button>

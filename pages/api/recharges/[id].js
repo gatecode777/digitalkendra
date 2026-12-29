@@ -38,7 +38,7 @@ const minimum = { wallet: 600, software: 1 };
 // Edit or delete by whoever made the request. An approved one is a payment record and stays.
 async function change(req, res, account) {
   await connectDB();
-  const row = await Recharge.findById(req.query.id, 'user purpose status utr orderId amount').lean();
+  const row = await Recharge.findById(req.query.id, 'user purpose status orderId amount').lean();
   if (!row || !Object.hasOwn(minimum, row.purpose)) return res.status(404).json({ error: 'Request not found.' });
   if (!madeByMe(account, row) || (!account.admin && String(row.user) !== String(account.id))) {
     return res.status(403).json({ error: 'Only the person who made this request can change it.' });
@@ -55,16 +55,8 @@ async function change(req, res, account) {
 
   const amount = Number(req.body?.amount);
   if (!Number.isFinite(amount) || amount < minimum[row.purpose]) return res.status(400).json({ error: `Enter ₹${minimum[row.purpose]} or more.` });
-  const changes = { amount };
-  if (row.utr) {
-    const utr = String(req.body?.utr || '').trim().toUpperCase();
-    if (!/^[A-Z0-9]{12,22}$/.test(utr)) return res.status(400).json({ error: 'The UTR number has 12 to 22 letters or digits.' });
-    if (await Recharge.exists({ utr, _id: { $ne: row._id }, status: { $ne: 'rejected' } })) return res.status(409).json({ error: 'This UTR number has already been used.' });
-    // Changed details have to be checked again.
-    Object.assign(changes, { utr, status: 'pending' });
-  }
-  const done = await Recharge.updateOne(open, changes);
+  const done = await Recharge.updateOne(open, { amount, status: 'pending' });
   if (!done.matchedCount) return handled();
-  if (row.utr) await notify(`Request ${row.orderId} edited: ₹${amount}, UTR ${changes.utr}.`);
+  await notify(`Request ${row.orderId} edited: ₹${amount}.`);
   return res.status(200).json({ ok: true });
 }

@@ -33,8 +33,7 @@ export function usePaymentActions(reload, note) {
     <EditModal
       title="Edit Request"
       fields={[
-        { key: 'amount', label: 'Amount (₹)', required: true, type: 'number', step: 1, min: editing.purpose === 'wallet' ? 600 : 1 },
-        ...(editing.utr ? [{ key: 'utr', label: 'UTR Number', required: true, pattern: '[A-Za-z0-9]{12,22}', title: '12 to 22 letters or digits' }] : [])
+        { key: 'amount', label: 'Amount (₹)', required: true, type: 'number', step: 1, min: editing.purpose === 'wallet' ? 600 : 1 }
       ]}
       values={editing}
       onSave={save}

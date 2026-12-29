@@ -3,34 +3,29 @@ import LanguageSwitch from '../components/LanguageSwitch';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { site, plans, activationFee } from '../config/site';
-import { readBase64, tooBig } from '../lib/attachments';
 import { findService } from '../lib/requestServices';
 import { listHref } from '../lib/serviceActions';
 import { driverGroup, driverListHref } from '../lib/driverService';
 import { locationFee } from '../lib/aadhaarService';
 
-// The payer's UTR number and screenshot, for the admin to check.
-function Proof({ order, orderKey, registering, request, back, onNext }) {
+// Confirms payment completion without requiring UTR number or screenshot upload.
+function ConfirmPayment({ order, orderKey, registering, back, onNext }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const file = data.get('screenshot');
-    const large = tooBig(file);
-    setError(large);
-    if (large) return;
+    setError('');
     setBusy(true);
-    const res = await readBase64(file).then((screenshot) => fetch('/api/payments/proof', {
+    const res = await fetch('/api/payments/proof', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order, key: orderKey, utr: data.get('utr'), screenshot })
-    })).catch(() => null);
+      body: JSON.stringify({ order, key: orderKey })
+    }).catch(() => null);
     const body = await res?.json().catch(() => null);
     setBusy(false);
-    if (!res?.ok) { setError(body?.error || 'Could not send the details. Please try again.'); return; }
+    if (!res?.ok) { setError(body?.error || 'Could not confirm the payment. Please try again.'); return; }
     if (onNext) onNext();
     else setDone(true);
   }
@@ -38,7 +33,7 @@ function Proof({ order, orderKey, registering, request, back, onNext }) {
   if (done) {
     return (
       <div className="pay-proof" role="status">
-        <p className="a-pan-ok">Payment details sent. {registering ? 'You can log in after the admin checks the payment and activates your account.' : 'The admin will check the payment.'}</p>
+        <p className="a-pan-ok">Payment request submitted. {registering ? 'You can log in after the admin activates your account.' : 'The admin will check and confirm your payment.'}</p>
         <Link href={back} className="btn block">{registering ? 'Go to login' : 'Continue'}</Link>
       </div>
     );
@@ -46,19 +41,10 @@ function Proof({ order, orderKey, registering, request, back, onNext }) {
 
   return (
     <form className="pay-proof" onSubmit={submit}>
-      <h3>After paying, send the details</h3>
-      <p className="pay-must" role="note"><b>Important:</b> {registering ? 'your registration reaches the admin only after you submit the UTR number and payment screenshot. Until then you cannot log in.' : request ? 'submit the UTR number and payment screenshot now. Without them the admin cannot confirm your payment.' : 'your request reaches the admin only after you submit the UTR number and payment screenshot.'}</p>
-      <div className="a-field">
-        <label htmlFor="utr">UTR Number <span className="a-req">*</span></label>
-        <input id="utr" name="utr" required autoComplete="off" minLength={12} maxLength={22} pattern="[A-Za-z0-9]{12,22}" title="12 to 22 letters or digits" placeholder="UTR / Transaction number" />
-      </div>
-      <div className="a-field">
-        <label htmlFor="screenshot">Payment Screenshot <span className="a-req">*</span></label>
-        <input id="screenshot" name="screenshot" type="file" required accept=".jpg,.jpeg,.png" />
-      </div>
-      <p className="pay-note">JPG or PNG, up to 2 MB.</p>
+      <h3>After paying, confirm below</h3>
+      <p className="pay-must" role="note"><b>Order ID:</b> {order}. Click the button below once you have completed the payment.</p>
       {error && <p className="a-pan-error" role="alert">{error}</p>}
-      <button type="submit" className="btn block" disabled={busy}>{busy ? 'Sending...' : 'Submit Payment Details'}</button>
+      <button type="submit" className="btn block" disabled={busy}>{busy ? 'Submitting...' : 'Confirm Payment'}</button>
     </form>
   );
 }
@@ -94,7 +80,7 @@ export default function Payment() {
   if (wallet && !recharge) {
     return (
       <div className="pay-page">
-      <LanguageSwitch />
+        <LanguageSwitch />
         <div className="pay-card pay-body">
           <p>The minimum amount to add is ₹600.</p>
           <Link href="/admin/add-fund" className="btn block">Enter amount</Link>
@@ -106,7 +92,7 @@ export default function Payment() {
   if (!plan && !recharge) {
     return (
       <div className="pay-page">
-      <LanguageSwitch />
+        <LanguageSwitch />
         <div className="pay-card pay-body">
           <p>Please select a plan first.</p>
           <Link href="/login" className="btn block">Go to registration</Link>
@@ -119,11 +105,10 @@ export default function Payment() {
   const order = String(query.order || '');
   const orderKey = String(query.key || '');
 
-  // Every QR screen needs a saved payment, so that the UTR number and screenshot can be sent.
   if (!order || !orderKey) {
     return (
       <div className="pay-page">
-      <LanguageSwitch />
+        <LanguageSwitch />
         <div className="pay-card pay-body">
           <p>Please start your payment again.</p>
           <Link href={back} className="btn block">Go back</Link>
@@ -163,13 +148,11 @@ export default function Payment() {
               <button type="button" className="btn block" onClick={() => setLeft(300)}>Start again</button>
             )}
           </div>
-          {/* Stays when the timer ends: the payer may already have paid. */}
-          <Proof
+          <ConfirmPayment
             key={order}
             order={order}
             orderKey={orderKey}
             registering={Boolean(plan && !recharge)}
-            request={Boolean(service)}
             back={back}
             onNext={step === 1 && query.order2
               ? () => router.replace({ pathname: '/payment', query: { for: 'service', service, step: '2', order: query.order2, key: query.key2 } })
