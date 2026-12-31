@@ -545,3 +545,10 @@ button.a-pill { border: 0; cursor: pointer; color: inherit; }
   .a-top-right .lang-switch button { padding: 4px 6px; font-size: 11px; }
   .auth-page, .pay-page { padding-top: 56px; }
 }
+
+/* Small screens: the site name takes the room left in the first row and ends in "..." */
+@media (max-width: 760px) {
+  .a-top-left { flex: 1 1 100%; }
+  .a-top-brand { flex: 1 1 0; min-width: 0; }
+  .a-top-brand span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}

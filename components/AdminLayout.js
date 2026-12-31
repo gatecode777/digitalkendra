@@ -185,7 +185,7 @@ export default function AdminLayout({ children, active }) {
             <button type="button" className="a-menu-btn" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer} aria-controls="side-menu">
               <Icon name="menu" size={22} />
             </button>
-            <Link href="/admin" className="a-top-brand">
+            <Link href="/admin" className="a-top-brand" title="superfastdigitalkendra.com">
               <AadhaarBrandLogo />
               <span>SUPERFASTDIGITALKENDRA.COM</span>
             </Link>
