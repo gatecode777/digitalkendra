@@ -49,14 +49,14 @@ export default async function handler(req, res) {
   if (lockedMinutes) return res.status(429).json({ error: `Too many failed attempts. Try again in ${lockedMinutes} minute(s).` });
 
   if (isAdminName && ADMIN_PASSWORD && password === ADMIN_PASSWORD) {
-    await clearAttempts(accounts, ip);
+    await clearAttempts(['admin'], ip);
     startSession(res, 'env-admin');
     return res.status(200).json({ ok: true });
   }
 
   const user = matches.find((u) => verifyPassword(password, u.passwordHash));
   if (!user) return res.status(401).json({ error: 'Invalid email, phone or password.' });
-  await clearAttempts(accounts, ip);
+  await clearAttempts([String(user._id)], ip);
   if (user.status === 'pending') return waiting(res, user);
   if (user.status !== 'active') return res.status(403).json({ error: 'Your account is blocked. Please contact the admin.' });
 
