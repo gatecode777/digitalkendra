@@ -4,6 +4,7 @@ import User from '../../../models/User';
 import Recharge from '../../../models/Recharge';
 import { isEmail, isMobile } from '../../../lib/validation';
 import { hashPassword } from '../../../lib/hash';
+import { identityProblem } from '../../../lib/identity';
 import { notify } from '../../../lib/notify';
 
 function genUid() {
@@ -32,6 +33,8 @@ export default async function handler(req, res) {
     }
     if (!isMobile(phone)) return res.status(400).json({ error: 'Mobile number must be 10 digits.' });
     if (!isEmail(email)) return res.status(400).json({ error: 'Enter a valid email with @.' });
+    const problem = await identityProblem({ uid, email, phone });
+    if (problem) return res.status(409).json({ error: problem });
     try {
       const user = await User.create({
         uid: uid || genUid(),

@@ -2,6 +2,7 @@ import { connectDB } from '../../lib/mongodb';
 import { hashPassword } from '../../lib/hash';
 import User from '../../models/User';
 import { isEmail, isMobile } from '../../lib/validation';
+import { identityProblem } from '../../lib/identity';
 import { newPayment } from '../../lib/payments';
 import { plans } from '../../config/site';
 
@@ -30,6 +31,9 @@ export default async function handler(req, res) {
 
   let uid = /^UID\d{5}$/.test(text('userId')) ? text('userId') : newUid();
   while (await User.exists({ uid })) uid = newUid();
+
+  const problem = await identityProblem({ uid, email, phone });
+  if (problem) return res.status(409).json({ error: problem });
 
   // Waits until the admin has checked the payment and pressed Activate.
   const user = await User.create({ uid, fullName, email, phone, role, status: 'pending', passwordHash: hashPassword(password), createdBy: 'SELF' });

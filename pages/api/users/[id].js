@@ -10,6 +10,7 @@ import PanApplication from '../../../models/PanApplication';
 import ServiceRequest from '../../../models/ServiceRequest';
 import WithdrawalRequest from '../../../models/WithdrawalRequest';
 import { hashPassword } from '../../../lib/hash';
+import { identityProblem } from '../../../lib/identity';
 import { notify, notifyUser } from '../../../lib/notify';
 
 export default async function handler(req, res) {
@@ -37,6 +38,10 @@ export default async function handler(req, res) {
     if (updates.walletBalance !== undefined) updates.walletBalance = Number(updates.walletBalance);
     try {
       const before = await User.findById(id).lean();
+      if (!before) return res.status(404).json({ error: 'User not found.' });
+      const changed = (k) => (updates[k] !== undefined && updates[k] !== before[k] ? updates[k] : undefined);
+      const problem = await identityProblem({ email: changed('email'), phone: changed('phone') }, id);
+      if (problem) return res.status(409).json({ error: problem });
       const user = await User.findByIdAndUpdate(id, updates, { new: true });
       if (!user) return res.status(404).json({ error: 'User not found.' });
       // Activating a new user means the admin has seen the money arrive.
