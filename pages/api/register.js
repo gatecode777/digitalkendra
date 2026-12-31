@@ -24,16 +24,18 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Please fill in every field correctly.' });
   }
 
+  const taken = 'That email or phone is already registered. If you have not finished paying, log in to continue.';
   await connectDB();
   if (await User.findOne({ $or: [{ email }, { phone }] }).collation({ locale: 'en', strength: 2 })) {
-    return res.status(409).json({ error: 'That email or phone is already registered. If you have not finished paying, log in to continue.' });
+    return res.status(409).json({ error: taken });
   }
 
   let uid = /^UID\d{5}$/.test(text('userId')) ? text('userId') : newUid();
   while (await User.exists({ uid })) uid = newUid();
 
   const problem = await identityProblem({ uid, email, phone });
-  if (problem) return res.status(409).json({ error: problem });
+  // Same answer as above: a public form must not reveal which name is the admin's.
+  if (problem) return res.status(409).json({ error: taken });
 
   // Waits until the admin has checked the payment and pressed Activate.
   const user = await User.create({ uid, fullName, email, phone, role, status: 'pending', passwordHash: hashPassword(password), createdBy: 'SELF' });
