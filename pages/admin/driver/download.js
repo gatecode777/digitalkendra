@@ -32,7 +32,7 @@ export default function DownloadDriverPage() {
         </div>
       </div>
 
-      <footer className="a-foot">Copyright © faizanucl.xyz 2023</footer>
+      <footer className="a-foot">Copyright © superfastdigitalkendra.com 2023</footer>
     </AdminLayout>
   );
 }

@@ -187,7 +187,7 @@ export default function AdminLayout({ children, active }) {
             </button>
             <Link href="/admin" className="a-top-brand">
               <AadhaarBrandLogo />
-              <span>FAIZANUCL.XYZ</span>
+              <span>SUPERFASTDIGITALKENDRA.COM</span>
             </Link>
             <a href={waHref} target="_blank" rel="noopener noreferrer" className="a-helpline">
               <WhatsAppSmallIcon />

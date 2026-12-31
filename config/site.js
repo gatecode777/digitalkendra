@@ -6,7 +6,7 @@ export const site = {
   phone: '91-9518053357',
   whatsapp: '919518053357', // with country code
   qrImage: '/qr.png',
-  url: 'https://faizanucl.xyz/',
+  url: 'https://superfastdigitalkendra.com/',
   whatsappGroup: 'https://wa.me/919518053357'
 };
 
@@ -16,7 +16,7 @@ export const plans = [
   { id: 'master', label: 'Master Distributor', price: 349 }
 ];
 
-// Default categories matching faizanucl.xyz exact order, spelling, icons, descriptions, and services.
+// Default categories: order, spelling, icons, descriptions, and services.
 // Used as seed until the admin saves custom prices in the database.
 export const categories = [
   {

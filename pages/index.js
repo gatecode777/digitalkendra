@@ -100,7 +100,7 @@ export default function Home({ categories, brand }) {
   return (
     <div className="ref-page">
       <header className="hero">
-        <h1>faizanucl.xyz</h1>
+        <h1>superfastdigitalkendra.com</h1>
         <p>Choose from our wide range of professional services</p>
       </header>
 
@@ -147,7 +147,7 @@ export default function Home({ categories, brand }) {
       <footer className="ref-footer">
         <p className="footer-line">
           <span aria-hidden="true">🔗</span> Official Website:{' '}
-          <a href="https://faizanucl.xyz/" target="_blank" rel="noopener noreferrer">https://faizanucl.xyz/</a>
+          <a href="https://superfastdigitalkendra.com/" target="_blank" rel="noopener noreferrer">https://superfastdigitalkendra.com/</a>
         </p>
         <p className="footer-line">
           <span className="pink-phone" aria-hidden="true">📞</span> Helpline:{' '}
