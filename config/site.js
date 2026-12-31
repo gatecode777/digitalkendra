@@ -3,11 +3,11 @@ export const site = {
   name: 'SuperfastDigitalKendra',
   tagline: 'Choose from our wide range of professional services',
   logo: '/logo.svg',
-  phone: '91-9518053357',
-  whatsapp: '919518053357', // with country code
+  phone: '91-9785362360',
+  whatsapp: '919785362360', // with country code
   qrImage: '/qr.png',
   url: 'https://superfastdigitalkendra.com/',
-  whatsappGroup: 'https://wa.me/919518053357'
+  whatsappGroup: 'https://wa.me/919785362360'
 };
 
 export const plans = [
