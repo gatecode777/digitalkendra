@@ -29,7 +29,7 @@ export default function SoftwareRequests() {
     const res = await fetch(`/api/recharges/${row._id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status })
+      body: JSON.stringify({ status, amount: row.amount })
     }).catch(() => null);
     const body = await res?.json().catch(() => null);
     await load();

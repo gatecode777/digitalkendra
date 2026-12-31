@@ -37,7 +37,7 @@ function History() {
     const res = await fetch(`/api/recharges/${request._id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'success' })
+      body: JSON.stringify({ status: 'success', amount: request.amount })
     }).catch(() => null);
     const body = await res?.json().catch(() => null);
     await load();

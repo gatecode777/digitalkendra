@@ -23,9 +23,9 @@ function History() {
     const res = await fetch(`/api/recharges/${row._id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status })
+      body: JSON.stringify({ status, amount: row.amount })
     }).catch(() => null);
-    if (!res?.ok) note('Could not change this recharge.');
+    if (!res?.ok) note((await res?.json().catch(() => null))?.error || 'Could not change this recharge.');
     load();
   }
 

@@ -5,7 +5,7 @@ import User from '../../models/User';
 import Recharge from '../../models/Recharge';
 import { newPayment, newProofKey } from '../../lib/payments';
 import { plans } from '../../config/site';
-import { loginLock, recordFailure, clearAttempts } from '../../lib/loginAttempts';
+import { clientIp, reserveAttempt, clearAttempts } from '../../lib/loginAttempts';
 
 const planFor = { operator: 'operator', distributor: 'distributor', master_distributor: 'master' };
 
@@ -32,27 +32,31 @@ export default async function handler(req, res) {
 
   const username = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
-  const key = username.toLowerCase();
   const { ADMIN_USERNAME, ADMIN_PASSWORD } = process.env;
 
   await connectDB();
-  const lockedMinutes = await loginLock(key);
-  if (lockedMinutes) return res.status(429).json({ error: `Too many failed attempts. Try again in ${lockedMinutes} minute(s).` });
-
-  if (ADMIN_USERNAME && ADMIN_PASSWORD && username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-    await clearAttempts(key);
-    startSession(res, 'env-admin');
-    return res.status(200).json({ ok: true });
-  }
-
   // Email, phone or User ID, ignoring letter case.
   const matches = await User.find({ $or: [{ email: username }, { phone: username }, { uid: username }] })
     .collation({ locale: 'en', strength: 2 })
     .lean();
-  const user = matches.find((u) => verifyPassword(password, u.passwordHash));
+  const isAdminName = Boolean(ADMIN_USERNAME) && username === ADMIN_USERNAME;
 
-  if (!user) { await recordFailure(key); return res.status(401).json({ error: 'Invalid email, phone or password.' }); }
-  await clearAttempts(key);
+  // Attempts are counted per account found, not per spelling typed: the database treats some spellings as the same.
+  const accounts = [...(isAdminName ? ['admin'] : []), ...matches.map((u) => String(u._id))];
+  if (!accounts.length) accounts.push(`name:${username.normalize('NFKC').toLowerCase()}`);
+  const ip = clientIp(req);
+  const lockedMinutes = await reserveAttempt(accounts, ip);
+  if (lockedMinutes) return res.status(429).json({ error: `Too many failed attempts. Try again in ${lockedMinutes} minute(s).` });
+
+  if (isAdminName && ADMIN_PASSWORD && password === ADMIN_PASSWORD) {
+    await clearAttempts(accounts, ip);
+    startSession(res, 'env-admin');
+    return res.status(200).json({ ok: true });
+  }
+
+  const user = matches.find((u) => verifyPassword(password, u.passwordHash));
+  if (!user) return res.status(401).json({ error: 'Invalid email, phone or password.' });
+  await clearAttempts(accounts, ip);
   if (user.status === 'pending') return waiting(res, user);
   if (user.status !== 'active') return res.status(403).json({ error: 'Your account is blocked. Please contact the admin.' });
 

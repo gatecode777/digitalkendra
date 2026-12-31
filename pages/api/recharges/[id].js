@@ -21,10 +21,14 @@ export default async function handler(req, res) {
   const status = String(req.body.status);
   if (!['success', 'rejected'].includes(status)) return res.status(400).json({ error: 'Invalid change.' });
 
+  // The admin sends the amount on their screen, so an edit made meanwhile cannot be approved unseen.
+  const shown = Number(req.body?.amount);
+  if (!Number.isFinite(shown)) return res.status(400).json({ error: 'Invalid change.' });
+
   await connectDB();
   // Only a pending row can change, so a wallet can never be credited twice.
-  const row = await Recharge.findOneAndUpdate({ _id: req.query.id, status: 'pending' }, { status }, { new: true }).lean();
-  if (!row) return res.status(409).json({ error: 'This recharge was already handled.' });
+  const row = await Recharge.findOneAndUpdate({ _id: req.query.id, status: 'pending', amount: shown }, { status }, { new: true }).lean();
+  if (!row) return res.status(409).json({ error: 'This recharge was already handled or its amount changed. Check it again.' });
   if (status === 'success' && row.purpose === 'wallet' && row.user) await creditWallet({ _id: row.user }, row.amount, 'Wallet Top-up');
   // Approving a registration payment also activates the account. A blocked user stays blocked.
   if (status === 'success' && row.purpose === 'registration' && row.user) await User.updateOne({ _id: row.user, status: 'pending' }, { status: 'active' });
@@ -55,12 +59,14 @@ async function change(req, res, account) {
 
   // Once payment is marked submitted, the amount is locked: changing it afterwards would let the
   // credited amount drift from what was actually paid, with nothing to show the admin it was edited.
-  if (row.paidAt) return res.status(409).json({ error: 'Payment was already submitted for this request, so the amount can no longer be changed. Delete it and start a new one instead.' });
+  const locked = () => res.status(409).json({ error: 'Payment was already submitted for this request, so the amount can no longer be changed. Delete it and start a new one instead.' });
+  if (row.paidAt) return locked();
 
   const amount = Number(req.body?.amount);
   if (!Number.isFinite(amount) || amount < minimum[row.purpose]) return res.status(400).json({ error: `Enter ₹${minimum[row.purpose]} or more.` });
-  const done = await Recharge.updateOne(open, { amount, status: 'pending' });
-  if (!done.matchedCount) return handled();
+  // paidAt is checked in the same step too, in case the payment is submitted at this moment.
+  const done = await Recharge.updateOne({ ...open, paidAt: null }, { amount, status: 'pending' });
+  if (!done.matchedCount) return (await Recharge.exists({ ...open, paidAt: { $ne: null } })) ? locked() : handled();
   await notify(`Request ${row.orderId} edited: ₹${amount}.`);
   return res.status(200).json({ ok: true });
 }
