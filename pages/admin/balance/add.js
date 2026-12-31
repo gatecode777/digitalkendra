@@ -10,17 +10,18 @@ export default function AddBalance() {
 
   async function submit(e) {
     e.preventDefault();
-    if (!uid || !amount) { setNote('Enter a User ID and an amount first.'); return; }
+    const cleanUid = uid.trim();
+    if (!cleanUid || !amount) { setNote('Enter a User ID and an amount first.'); return; }
     setBusy(true);
     try {
       const res = await fetch('/api/balance/credit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid, amount })
+        body: JSON.stringify({ uid: cleanUid, amount })
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || 'Could not add money.');
-      setNote(`₹${amount} added to ${uid}'s wallet. New balance: ₹${body.user.walletBalance}.`);
+      setNote(`₹${amount} added to ${body.user.uid}'s wallet. New balance: ₹${body.user.walletBalance}.`);
       setAmount('');
     } catch (err) {
       setNote(err.message);

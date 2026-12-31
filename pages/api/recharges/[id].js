@@ -38,7 +38,7 @@ const minimum = { wallet: 600, software: 1 };
 // Edit or delete by whoever made the request. An approved one is a payment record and stays.
 async function change(req, res, account) {
   await connectDB();
-  const row = await Recharge.findById(req.query.id, 'user purpose status orderId amount').lean();
+  const row = await Recharge.findById(req.query.id, 'user purpose status orderId amount paidAt').lean();
   if (!row || !Object.hasOwn(minimum, row.purpose)) return res.status(404).json({ error: 'Request not found.' });
   if (!madeByMe(account, row) || (!account.admin && String(row.user) !== String(account.id))) {
     return res.status(403).json({ error: 'Only the person who made this request can change it.' });
@@ -52,6 +52,10 @@ async function change(req, res, account) {
     await notify(`Request ${row.orderId} of ₹${row.amount} deleted.`);
     return res.status(200).json({ ok: true });
   }
+
+  // Once payment is marked submitted, the amount is locked: changing it afterwards would let the
+  // credited amount drift from what was actually paid, with nothing to show the admin it was edited.
+  if (row.paidAt) return res.status(409).json({ error: 'Payment was already submitted for this request, so the amount can no longer be changed. Delete it and start a new one instead.' });
 
   const amount = Number(req.body?.amount);
   if (!Number.isFinite(amount) || amount < minimum[row.purpose]) return res.status(400).json({ error: `Enter ₹${minimum[row.purpose]} or more.` });

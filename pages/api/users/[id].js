@@ -24,7 +24,10 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'PATCH') {
-    const updates = { ...req.body };
+    // Only these fields are ever admin-editable; anything else in the body is ignored,
+    // so a stray or crafted request body can't overwrite passwordHash, uid or other internals.
+    const allowed = ['fullName', 'email', 'phone', 'role', 'status', 'walletBalance', 'password'];
+    const updates = Object.fromEntries(Object.entries(req.body || {}).filter(([k]) => allowed.includes(k)));
     if (updates.phone !== undefined && !isMobile(updates.phone)) return res.status(400).json({ error: 'Mobile number must be 10 digits.' });
     if (updates.email !== undefined && !isEmail(updates.email)) return res.status(400).json({ error: 'Enter a valid email with @.' });
     if (updates.password) {

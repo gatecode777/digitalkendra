@@ -8,7 +8,7 @@ import { nav, userNav, userMayOpen } from '../lib/adminNav';
 
 // Pages render AdminLayout themselves, so they sit outside it and cannot read a context from it.
 // The layout on screen registers its message bar here instead.
-let showNote = () => {};
+let showNote = () => { };
 const adminNote = (text) => showNote(text);
 export const useAdminNote = () => adminNote;
 
@@ -133,7 +133,7 @@ export default function AdminLayout({ children, active }) {
   }
 
   function toggleMenu(label) {
-    setOpenMenus((prev) => ({ ...prev, [label]: !prev[label] }));
+    setOpenMenus((prev) => (prev[label] ? {} : { [label]: true }));
   }
 
   function clickNav(n) {
@@ -275,7 +275,6 @@ export default function AdminLayout({ children, active }) {
               <Icon name="logOut" size={16} />
               <span className="a-nav-label">Logout</span>
             </button>
-
             <button
               type="button"
               className="a-collapse-btn"
@@ -287,12 +286,10 @@ export default function AdminLayout({ children, active }) {
               </svg>
             </button>
           </aside>
-
           <main className="a-main">
             {children}
           </main>
         </div>
-
         {note && (
           <div className="a-toast" role="status" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <span>{note}</span>
