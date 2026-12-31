@@ -1,6 +1,6 @@
 // Change your business details here. Everything on the website reads from this file.
 export const site = {
-  name: 'SuperDigitalKendra',
+  name: 'SuperfastDigitalKendra',
   tagline: 'Choose from our wide range of professional services',
   logo: '/logo.svg',
   phone: '91-9518053357',

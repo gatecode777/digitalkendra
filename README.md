@@ -1,4 +1,4 @@
-# SuperDigitalKendra
+# SuperfastDigitalKendra
 
 Next.js (Pages Router). No database.
 
